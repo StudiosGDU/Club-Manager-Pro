@@ -1105,26 +1105,66 @@
         return fallbackText;
     }
 
-    // Associa dinamicamente o identificador/nome da tabela com o clube do usuário ou clubes cadastrados
-    function resolveClubVisual(identifierOrName, fallbackName) {
-        var clean = String(identifierOrName || fallbackName || "").trim();
-        var lower = clean.toLowerCase();
+    
+function normalizeClubKey(value) {
+    return String(value || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+}
 
-        if (lower === game.clubName.toLowerCase() || lower === "user_club" || lower === "meu_clube") {
-            return { name: game.clubName, crest: game.clubCrest || "", color: game.clubColor || "#10b981", isUser: true };
-        }
+// Associa identificador ou nome aos clubes cadastrados
+function resolveClubVisual(identifierOrName, fallbackName) {
+    var identifier = String(identifierOrName || "").trim();
+    var name = String(fallbackName || "").trim();
 
-        var matched = game.customClubs.find(function(cl) {
-            var slug = cl.name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-            return cl.name.toLowerCase() === lower || slug === lower;
-        });
+    var identifierKey = normalizeClubKey(identifier);
+    var nameKey = normalizeClubKey(name);
 
-        if (matched) {
-            return { name: matched.name, crest: matched.crest || "", color: matched.color || "#3b82f6", isUser: false };
-        }
+    var userClubKey = normalizeClubKey(game.clubName);
 
-        return { name: clean || "Clube", crest: "", color: "#475569", isUser: false };
+    if (
+        identifierKey === userClubKey ||
+        nameKey === userClubKey ||
+        identifierKey === "user_club" ||
+        identifierKey === "meu_clube"
+    ) {
+        return {
+            name: game.clubName,
+            crest: game.clubCrest || "",
+            color: game.clubColor || "#10b981",
+            isUser: true
+        };
     }
+
+    var matched = game.customClubs.find(function(cl) {
+        var clubKey = normalizeClubKey(cl.name);
+
+        return (
+            clubKey === identifierKey ||
+            clubKey === nameKey
+        );
+    });
+
+    if (matched) {
+        return {
+            name: matched.name,
+            crest: matched.crest || "",
+            color: matched.color || "#3b82f6",
+            isUser: false
+        };
+    }
+
+    return {
+        name: name || identifier || "Clube",
+        crest: "",
+        color: "#475569",
+        isUser: false
+    };
+}
+
 
     // ================= CARREGAMENTO INICIAL & API EM TEMPO REAL (V9.0) =================
     function showLoadingScreen(msg) {
