@@ -1137,29 +1137,66 @@
         document.getElementById('table-loading-overlay').classList.add('hidden');
     }
 
-    function normalizeStandingsPayload(raw) {
-        if (!raw) return null;
-        var list = Array.isArray(raw) ? raw : (Array.isArray(raw.competitions) ? raw.competitions : [raw]);
-        var accepted = [];
-        list.forEach(function(item) {
-            if (item && (item.competition || item.standings || item.groups || item.knockout)) {
-                var compMeta = item.competition || {};
-                var compType = compMeta.type || (item.knockout ? "knockout" : (item.groups ? "groups" : "league"));
-                accepted.push({
-                    id: compMeta.id || ("comp_" + (game.nextId++)),
-                    name: compMeta.name || "Competição",
-                    abbreviation: compMeta.abbreviation || "",
-                    type: compType,
-                    season: compMeta.season || String(game.seasonYear),
-                    standings: Array.isArray(item.standings) ? item.standings : [],
-                    groups: Array.isArray(item.groups) ? item.groups : [],
-                    knockout: item.knockout || null,
-                    qualification_zones: Array.isArray(item.qualification_zones) ? item.qualification_zones : []
-                });
-            }
-        });
-        return accepted;
+    
+function normalizeStandingsPayload(raw) {
+    if (!raw) return null;
+
+    // Reconhece a resposta da API do Horizonte FC
+    if (
+        raw.standings &&
+        !Array.isArray(raw.standings) &&
+        raw.standings.competition
+    ) {
+        raw = raw.standings;
     }
+
+    var list = Array.isArray(raw)
+        ? raw
+        : (Array.isArray(raw.competitions) ? raw.competitions : [raw]);
+
+    var accepted = [];
+
+    list.forEach(function(item) {
+        if (!item) return;
+
+        // Também reconhece respostas individuais da API
+        if (
+            item.standings &&
+            !Array.isArray(item.standings) &&
+            item.standings.competition
+        ) {
+            item = item.standings;
+        }
+
+        if (item.competition || Array.isArray(item.standings) || item.groups || item.knockout) {
+            var compMeta = item.competition || {};
+
+            var compType = compMeta.type ||
+                (item.knockout ? "knockout" : (item.groups ? "groups" : "league"));
+
+            // Converte o formato combinado para o formato esperado pelo Club Manager
+            if (compType === "groups_knockout") {
+                compType = "groups";
+            }
+
+            accepted.push({
+                id: compMeta.id || ("comp_" + (game.nextId++)),
+                name: compMeta.name || "Competição",
+                abbreviation: compMeta.abbreviation || "",
+                type: compType,
+                season: compMeta.season || String(game.seasonYear),
+                standings: Array.isArray(item.standings) ? item.standings : [],
+                groups: Array.isArray(item.groups) ? item.groups : [],
+                knockout: item.knockout || null,
+                qualification_zones: Array.isArray(item.qualification_zones)
+                    ? item.qualification_zones
+                    : []
+            });
+        }
+    });
+
+    return accepted;
+}
 
     function ingestRemoteTables(payloadList, sourceLabel) {
         if (!Array.isArray(payloadList) || payloadList.length === 0) return false;
