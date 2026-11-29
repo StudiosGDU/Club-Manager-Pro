@@ -1191,6 +1191,7 @@
         apiConfig: { url: "", token: "", lastSync: null },
         remoteTables: [],
         activeTableId: null,
+        selectedKnockoutStage: "ALL",
         lastPlayedCompName: null,
         structure: { stadiumName: "Estádio São Januário", stadiumCapacity: 25000, stadiumMaint: 1.8, ctName: "CT Moacyr Barbosa", ctLevel: 3, ctMaint: 1.2, staff: [{ id: 901, name: "Comissão Técnica Base", role: "Técnico Principal", wage: 140 }] },
         trophies: [], competitions: [], editingCompetitionId: null,
@@ -1299,6 +1300,33 @@
     }
 
     // ================= MATA-MATA IDA E VOLTA AGRUPADO (V9.3) =================
+    var KNOCKOUT_STAGE_ORDER = {
+        "Oitavas de Final": 1,
+        "Quartas de Final": 2,
+        "Semifinal": 3,
+        "Final": 4
+    };
+
+    function normalizeKnockoutStageLabel(rawStage) {
+        var s = String(rawStage || "").trim();
+        var lower = s.toLowerCase();
+        if (lower === "oitavas de final") return "Oitavas de Final";
+        if (lower === "quartas de final") return "Quartas de Final";
+        if (lower === "semifinal") return "Semifinal";
+        if (lower === "grande final" || lower === "final") return "Final";
+        return s || "Fase Única";
+    }
+
+    function getStageRank(stageLabel) {
+        return KNOCKOUT_STAGE_ORDER[stageLabel] || 0;
+    }
+
+    function matchHasResult(m) {
+        if (!m) return false;
+        var hasNumbers = (typeof m.home_score === "number" && typeof m.away_score === "number");
+        return hasNumbers || m.status === "finished";
+    }
+
     function buildKnockoutItemsGrouped(matches) {
         var list = Array.isArray(matches) ? matches : [];
         var grouped = [];
@@ -1307,15 +1335,17 @@
         while (i < list.length) {
             var cur = list[i];
             var next = list[i + 1];
+            var curStage = normalizeKnockoutStageLabel(cur.stage);
             var curH = normalizeClubKey(cur.home);
             var curA = normalizeClubKey(cur.away);
 
             if (next) {
+                var nextStage = normalizeKnockoutStageLabel(next.stage);
                 var nextH = normalizeClubKey(next.home);
                 var nextA = normalizeClubKey(next.away);
                 var samePair = (curH === nextH && curA === nextA) || (curH === nextA && curA === nextH);
 
-                if (samePair) {
+                if (samePair && curStage === nextStage) {
                     var leg1H = cur.home_score ?? "-";
                     var leg1A = cur.away_score ?? "-";
                     var leg2H = (nextH === curH && nextA === curA) ? (next.home_score ?? "-") : (next.away_score ?? "-");
@@ -1326,6 +1356,7 @@
 
                     grouped.push({
                         isPaired: true,
+                        stage: curStage,
                         homeKey: cur.home,
                         awayKey: cur.away,
                         leg1Text: leg1H + " x " + leg1A,
@@ -1337,12 +1368,17 @@
                 }
             }
 
-            grouped.push({ isPaired: false, match: cur });
+            grouped.push({ isPaired: false, stage: curStage, match: cur });
             i += 1;
         }
 
         return grouped;
     }
+
+    window.onSelectKnockoutStage = function(stageVal) {
+        game.selectedKnockoutStage = stageVal || "ALL";
+        renderFullStandingsSection();
+    };
 
     // ================= CARREGAMENTO INICIAL & API EM TEMPO REAL =================
     function showLoadingScreen(msg) {
@@ -1498,21 +1534,38 @@
 
         // Mata-mata no widget: apenas o confronto do usuário e com ida/agregado/volta quando houver dois jogos
         if (tbl.type === 'knockout' && tbl.knockout && Array.isArray(tbl.knockout.matches)) {
-            var groupedItems = buildKnockoutItemsGrouped(tbl.knockout.matches);
-            var userOnlyItems = groupedItems.filter(function(item) {
-                if (item.isPaired) {
-                    return resolveClubVisual(item.homeKey, item.homeKey).isUser || resolveClubVisual(item.awayKey, item.awayKey).isUser;
-                }
-                var m = item.match;
+            var userMatches = tbl.knockout.matches.filter(function(m) {
                 return resolveClubVisual(m.home, m.home).isUser || resolveClubVisual(m.away, m.away).isUser;
             });
 
-            if (userOnlyItems.length === 0) {
+            if (userMatches.length === 0) {
                 box.innerHTML = html + '<p style="color:var(--text-muted);font-size:0.82rem;margin:0;">Seu clube não consta nos confrontos desta fase de mata-mata.</p>';
                 return;
             }
 
-            html += userOnlyItems.map(function(item) {
+            // Seleciona apenas a última fase que teve resultado nos jogos do time do usuário
+            var userWithResult = userMatches.filter(matchHasResult);
+            var sourceForStage = userWithResult.length > 0 ? userWithResult : userMatches;
+
+            var latestStage = null;
+            var latestRank = -1;
+            sourceForStage.forEach(function(m) {
+                var st = normalizeKnockoutStageLabel(m.stage);
+                var rk = getStageRank(st);
+                if (rk >= latestRank) {
+                    latestRank = rk;
+                    latestStage = st;
+                }
+            });
+
+            var filteredUserMatches = userMatches.filter(function(m) {
+                return normalizeKnockoutStageLabel(m.stage) === latestStage;
+            });
+
+            html += '<div style="font-size:0.75rem;color:#c084fc;margin-bottom:6px;font-weight:bold;">⚔️ ' + latestStage + '</div>';
+
+            var groupedItems = buildKnockoutItemsGrouped(filteredUserMatches);
+            html += groupedItems.map(function(item) {
                 if (item.isPaired) {
                     var hVis = resolveClubVisual(item.homeKey, item.homeKey);
                     var aVis = resolveClubVisual(item.awayKey, item.awayKey);
@@ -1617,8 +1670,33 @@
         }
 
         if (tbl.type === 'knockout' && tbl.knockout) {
-            out += '<h4>⚔️ Fase Mata-Mata: ' + (tbl.knockout.current_stage || '') + '</h4>';
-            var groupedItems = buildKnockoutItemsGrouped(tbl.knockout.matches);
+            var allKoMatches = Array.isArray(tbl.knockout.matches) ? tbl.knockout.matches : [];
+            var stagesSet = [];
+            allKoMatches.forEach(function(m) {
+                var stLabel = normalizeKnockoutStageLabel(m.stage);
+                if (stagesSet.indexOf(stLabel) === -1) stagesSet.push(stLabel);
+            });
+            stagesSet.sort(function(a, b) { return getStageRank(a) - getStageRank(b); });
+
+            if (game.selectedKnockoutStage !== "ALL" && stagesSet.indexOf(game.selectedKnockoutStage) === -1) {
+                game.selectedKnockoutStage = "ALL";
+            }
+
+            out += '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">' +
+                '<h4 style="margin:0;">⚔️ Mata-Mata — ' + (game.selectedKnockoutStage === "ALL" ? "Todas as Fases" : game.selectedKnockoutStage) + '</h4>' +
+                '<select style="width:auto;min-width:190px;margin-bottom:0;" onchange="onSelectKnockoutStage(this.value)">' +
+                    '<option value="ALL"' + (game.selectedKnockoutStage === "ALL" ? ' selected' : '') + '>Todas as Fases</option>' +
+                    stagesSet.map(function(st) {
+                        return '<option value="' + st + '"' + (game.selectedKnockoutStage === st ? ' selected' : '') + '>' + st + '</option>';
+                    }).join('') +
+                '</select>' +
+            '</div>';
+
+            var filteredMatches = game.selectedKnockoutStage === "ALL"
+                ? allKoMatches
+                : allKoMatches.filter(function(m) { return normalizeKnockoutStageLabel(m.stage) === game.selectedKnockoutStage; });
+
+            var groupedItems = buildKnockoutItemsGrouped(filteredMatches);
 
             out += groupedItems.map(function(item) {
                 if (item.isPaired) {
@@ -1627,6 +1705,7 @@
                     return '<div class="ko-tie-card">' +
                         '<div class="ko-tie-side-left"><span class="crest-box" style="width:28px;height:28px;font-size:0.62rem;">' + renderCrestHtml(hVis.crest, hVis.name.slice(0, 3).toUpperCase()) + '</span><span>' + hVis.name + '</span></div>' +
                         '<div class="ko-tie-center">' +
+                            '<span style="font-size:0.68rem;color:#c084fc;font-weight:bold;text-transform:uppercase;">' + item.stage + '</span>' +
                             '<span class="ko-tie-leg-score">' + item.leg1Text + '</span>' +
                             '<span class="ko-tie-agg-score">' + item.aggText + '</span>' +
                             '<span class="ko-tie-leg-score">' + item.leg2Text + '</span>' +
@@ -1637,7 +1716,7 @@
 
                 var m = item.match;
                 var hVisSingle = resolveClubVisual(m.home, m.home), aVisSingle = resolveClubVisual(m.away, m.away);
-                return '<div class="fixture-row"><div style="display:flex;align-items:center;gap:8px;"><span class="crest-box" style="width:26px;height:26px;font-size:0.6rem;">' + renderCrestHtml(hVisSingle.crest, hVisSingle.name.slice(0, 3).toUpperCase()) + '</span><strong>' + hVisSingle.name + '</strong></div><strong>' + (m.home_score ?? '-') + ' x ' + (m.away_score ?? '-') + '</strong><div style="display:flex;align-items:center;gap:8px;"><strong>' + aVisSingle.name + '</strong><span class="crest-box" style="width:26px;height:26px;font-size:0.6rem;">' + renderCrestHtml(aVisSingle.crest, aVisSingle.name.slice(0, 3).toUpperCase()) + '</span></div></div>';
+                return '<div class="fixture-row"><div style="display:flex;align-items:center;gap:8px;"><span class="pos-tag">' + item.stage + '</span><span class="crest-box" style="width:26px;height:26px;font-size:0.6rem;">' + renderCrestHtml(hVisSingle.crest, hVisSingle.name.slice(0, 3).toUpperCase()) + '</span><strong>' + hVisSingle.name + '</strong></div><strong>' + (m.home_score ?? '-') + ' x ' + (m.away_score ?? '-') + '</strong><div style="display:flex;align-items:center;gap:8px;"><strong>' + aVisSingle.name + '</strong><span class="crest-box" style="width:26px;height:26px;font-size:0.6rem;">' + renderCrestHtml(aVisSingle.crest, aVisSingle.name.slice(0, 3).toUpperCase()) + '</span></div></div>';
             }).join('');
         } else if (tbl.type === 'groups' && Array.isArray(tbl.groups) && tbl.groups.length > 0) {
             tbl.groups.forEach(function(grp) { out += renderStandingsTableBlock(grp.standings, tbl.qualification_zones, "🗂️ " + (grp.name || grp.id)); });
