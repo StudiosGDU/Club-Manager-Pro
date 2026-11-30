@@ -1246,6 +1246,7 @@
         youthView: "base",
         youthLastProcessedMonth: "2026-01",
         youthNextGenerationMonth: "2026-04",
+        youthNextGenerationDateISO: createSafeLocalDate(2026, 3, 1).toISOString(),
         trophies: [], competitions: [], editingCompetitionId: null,
         clubCategories: [], customClubs: [], editingCustomClubId: null, draftClubPlayers: [],
         scheduledMatches: [], activeScheduledMatchId: null, modalSelectedMatchId: null, renewingPlayerId: null,
@@ -1821,6 +1822,7 @@
             clubCategories: game.clubCategories, customClubs: game.customClubs,
             sponsors: game.sponsors, youthPlayers: game.youthPlayers, youthView: game.youthView,
             youthLastProcessedMonth: game.youthLastProcessedMonth, youthNextGenerationMonth: game.youthNextGenerationMonth,
+            youthNextGenerationDateISO: game.youthNextGenerationDateISO,
             scheduledMatches: game.scheduledMatches, squad: game.squad, lineups: game.lineups,
             matchesHistory: game.matchesHistory, offers: game.offers, feedLogs: game.feedLogs, nextId: game.nextId
         };
@@ -1870,6 +1872,18 @@
         game.youthView = loaded.youthView === "convocado" ? "convocado" : "base";
         game.youthLastProcessedMonth = loaded.youthLastProcessedMonth || loaded.dateISO || "2026-01";
         game.youthNextGenerationMonth = loaded.youthNextGenerationMonth || "2026-04";
+        if (loaded.youthNextGenerationDateISO) {
+            game.youthNextGenerationDateISO = parseAnyDateSafe(loaded.youthNextGenerationDateISO).toISOString();
+        } else {
+            var oldMonth = /^(\d{4})-(\d{2})/.exec(game.youthNextGenerationMonth);
+            if (oldMonth) {
+                var oldYear = parseInt(oldMonth[1], 10), oldMonthIndex = parseInt(oldMonth[2], 10) - 1;
+                var compatDate = createSafeLocalDate(oldYear, oldMonthIndex, game.date.getDate());
+                game.youthNextGenerationDateISO = compatDate.toISOString();
+            } else {
+                game.youthNextGenerationDateISO = addMonthsPreservingDay(game.date, 3).toISOString();
+            }
+        }
         game.editingLineupId = null; game.editingCustomClubId = null; game.editingCompetitionId = null; game.draftClubPlayers = []; game.activeScheduledMatchId = null; game.modalSelectedMatchId = null; game.renewingPlayerId = null;
         game.nextId = loaded.nextId || 2000;
 
@@ -2372,6 +2386,25 @@
 
     function getMonthKey(d) { d = parseAnyDateSafe(d); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
     function addMonthsToDate(year, monthIndex, months) { var d = createSafeLocalDate(year, monthIndex, 1); d.setMonth(d.getMonth() + months); return d; }
+    function addMonthsPreservingDay(d, months) {
+        d = parseAnyDateSafe(d);
+        var targetDay = d.getDate();
+        var target = createSafeLocalDate(d.getFullYear(), d.getMonth() + months, 1);
+        var lastDay = createSafeLocalDate(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+        return createSafeLocalDate(target.getFullYear(), target.getMonth(), Math.min(targetDay, lastDay));
+    }
+    function daysBetweenDates(from, to) {
+        var a = parseAnyDateSafe(from), b = parseAnyDateSafe(to);
+        var aStart = createSafeLocalDate(a.getFullYear(), a.getMonth(), a.getDate());
+        var bStart = createSafeLocalDate(b.getFullYear(), b.getMonth(), b.getDate());
+        return Math.round((bStart - aStart) / 86400000);
+    }
+    function getYouthNextGenerationDate() {
+        if (!game.youthNextGenerationDateISO) {
+            game.youthNextGenerationDateISO = addMonthsPreservingDay(game.date, 3).toISOString();
+        }
+        return parseAnyDateSafe(game.youthNextGenerationDateISO);
+    }
     function sponsorStatusText(s) {
         if (!s.active) return '<span style="color:#f87171;font-weight:bold;">Sem patrocínio</span>';
         var y = Math.floor(s.remainingMonths / 12), m = s.remainingMonths % 12;
@@ -2398,6 +2431,7 @@
     window.removeSponsor = function(id) { game.sponsors = game.sponsors.filter(function(s) { return s.id !== id; }); saveGameToLocalStorage(); renderSponsors(); };
 
     function processMonthlySystem() {
+        processYouthGenerationIfDue();
         var key = getMonthKey(game.date);
         if (game.youthLastProcessedMonth === key) return;
         game.youthLastProcessedMonth = key;
@@ -2444,18 +2478,25 @@
         var potFinal = Math.min(99, potInitial + 3 + level + Math.floor(Math.random() * 8));
         return { id: game.nextId++, firstName: first, lastName: surname, nameHidden: false, pos: positions[Math.floor(Math.random() * positions.length)], age: age, ageMonths: 0, ovr: baseOvr, potInitial: potInitial, potFinal: potFinal, height: 168 + Math.floor(Math.random() * 23), weight: 58 + Math.floor(Math.random() * 20), foot: ["Destro","Destro","Destro","Canhoto","Ambidestro"][Math.floor(Math.random() * 5)], nationality: ["Brasil","Brasil","Brasil","Portugal","Uruguai","Argentina","Colômbia"][Math.floor(Math.random() * 7)], status: "base", potentialsHidden: true, revealOnPromotion: true };
     }
+    function processYouthGenerationIfDue() {
+        var nextDate = getYouthNextGenerationDate();
+        if (parseAnyDateSafe(game.date) < nextDate) return;
+        var level = Math.max(1, Math.min(5, parseInt(game.structure.ctLevel, 10) || 1));
+        var minimumBonus = level - 1;
+        var extraRange = 7 - minimumBonus;
+        var count = 3 + minimumBonus + Math.floor(Math.random() * extraRange);
+        for (var i = 0; i < count; i++) game.youthPlayers.push(generateYouthPlayer());
+        addFeed("🌱 <strong>" + count + " novos atletas</strong> chegaram às categorias de base.");
+        do {
+            nextDate = addMonthsPreservingDay(nextDate, 3);
+        } while (parseAnyDateSafe(game.date) >= nextDate);
+        game.youthNextGenerationDateISO = nextDate.toISOString();
+        game.youthNextGenerationMonth = nextDate.getFullYear() + "-" + String(nextDate.getMonth() + 1).padStart(2, "0");
+        saveGameToLocalStorage();
+    }
+
     function processYouthMonth() {
         var level = Math.max(1, Math.min(5, parseInt(game.structure.ctLevel, 10) || 1));
-        var key = getMonthKey(game.date);
-        if (key >= game.youthNextGenerationMonth) {
-            var minimumBonus = level - 1;
-            var extraRange = 7 - minimumBonus;
-            var count = 3 + minimumBonus + Math.floor(Math.random() * extraRange);
-            for (var i = 0; i < count; i++) game.youthPlayers.push(generateYouthPlayer());
-            addFeed("🌱 <strong>" + count + " novos atletas</strong> chegaram às categorias de base.");
-            var d = parseAnyDateSafe(game.date); d.setMonth(d.getMonth() + 3);
-            game.youthNextGenerationMonth = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
-        }
         var promotedIds = [];
         game.youthPlayers.forEach(function(p) {
             p.ageMonths = (p.ageMonths || 0) + 1;
@@ -2514,7 +2555,10 @@
             return '<div class="lineup-card" style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><strong>' + p.firstName + ' ' + p.lastName + '</strong> <span class="pos-tag">' + p.pos + '</span> <span class="ovr-badge">' + p.ovr + '</span><div style="font-size:0.78rem;color:var(--text-muted);">' + p.nationality + ' | ' + p.age + ' anos | ' + p.height + 'cm | ' + p.weight + 'kg | ' + p.foot + '</div></div><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">' + actions + '</div></div></div>';
         }).join("") : '<p style="color:var(--text-muted);">Nenhum jogador nesta categoria.</p>';
         var level = Math.max(1, Math.min(5, parseInt(game.structure.ctLevel, 10) || 1));
-        document.getElementById("base-summary").innerHTML = 'CT: <strong>Nível ' + level + '</strong> | Base: <strong>' + game.youthPlayers.filter(function(p) { return p.status === "base"; }).length + '</strong> | Convocados: <strong>' + game.youthPlayers.filter(function(p) { return p.status === "convocado"; }).length + '</strong> | Próximos jovens: <strong>' + game.youthNextGenerationMonth + '</strong>';
+        var nextDate = getYouthNextGenerationDate();
+        var remainingDays = daysBetweenDates(game.date, nextDate);
+        var remainingLabel = remainingDays <= 0 ? "Atualização disponível" : remainingDays + " dia" + (remainingDays === 1 ? "" : "s");
+        document.getElementById("base-summary").innerHTML = 'CT: <strong>Nível ' + level + '</strong> | Base: <strong>' + game.youthPlayers.filter(function(p) { return p.status === "base"; }).length + '</strong> | Convocados: <strong>' + game.youthPlayers.filter(function(p) { return p.status === "convocado"; }).length + '</strong><br>Próxima atualização: <strong>' + formatDateObj(nextDate) + '</strong> (' + remainingLabel + ')';
     }
 
     function addBasePlayer() {
@@ -2694,6 +2738,7 @@
         }
         game.viewMonth = game.date.getMonth(); game.viewYear = game.date.getFullYear();
         saveGameToLocalStorage(); triggerAutoDownloadSave(); updateAllUI();
+        if (!document.getElementById('section-structure').classList.contains('hidden')) renderStructureTab();
         if (!document.getElementById('section-medical').classList.contains('hidden')) renderMedicalAndSuspensionsTab();
         if (!document.getElementById('section-calendar').classList.contains('hidden')) { renderPhysicalCalendar(); renderCalendarScheduleTab(); }
     }
