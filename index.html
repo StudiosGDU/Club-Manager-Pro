@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google" content="notranslate">
-    <title>ClubManager Pro V9.3 - Tabelas, Mata-Mata Agrupado & Calendário</title>
+    <title>ClubManager Pro V10.0 - Estrutura, Patrocínios & Categorias de Base</title>
     <style>
         :root {
             --bg-dark: #0f172a;
@@ -937,6 +937,53 @@
                     </div>
                 </div>
             </div>
+
+            <div class="grid-main">
+                <div class="card">
+                    <h3>🤝 Patrocínios</h3>
+                    <div class="grid-2">
+                        <div><label>Tipo / Área</label><select id="sponsor-type"><option value="Master">Patrocínio Master</option><option value="Secundário">Patrocínio Secundário</option><option value="Técnico">Patrocínio Técnico</option><option value="Manga">Patrocínio da Manga</option><option value="Estádio">Patrocínio do Estádio</option><option value="Outro">Outro</option></select></div>
+                        <div><label>Nome da Empresa</label><input type="text" id="sponsor-name" placeholder="Ex: TechSport"></div>
+                    </div>
+                    <div class="grid-3">
+                        <div><label>Valor Anual (€ M)</label><input type="number" id="sponsor-value" value="3.0" min="0" step="0.1"></div>
+                        <div><label>Anos de Contrato</label><input type="number" id="sponsor-years" value="3" min="1" max="20"></div>
+                        <div><label>Ícone / URL</label><input type="text" id="sponsor-icon" placeholder="https://..."></div>
+                    </div>
+                    <button type="button" class="btn-blue btn-full" id="btn-add-sponsor">➕ Adicionar Patrocínio</button>
+                    <div id="sponsors-list" style="margin-top:12px;"></div>
+                </div>
+
+                <div class="card">
+                    <h3>🌱 Sistema de Categorias de Base</h3>
+                    <div id="base-summary" style="font-size:0.86rem;margin-bottom:12px;"></div>
+                    <h4>Adicionar Jogador Manualmente</h4>
+                    <div class="grid-3">
+                        <div><label>Nome</label><input type="text" id="base-first-name" placeholder="Ex: Gabriel"></div>
+                        <div><label>Sobrenome</label><input type="text" id="base-last-name" placeholder="Ex: Silva"></div>
+                        <div><label>Posição</label><select id="base-pos"><option>GOL</option><option>ZAG</option><option>LAT</option><option>VOL</option><option>MEI</option><option>ATA</option></select></div>
+                    </div>
+                    <div class="grid-4">
+                        <div><label>OVR Atual</label><input type="number" id="base-ovr" value="65" min="35" max="99"></div>
+                        <div><label>Potencial Inicial</label><input type="number" id="base-pot-initial" value="70" min="35" max="99"></div>
+                        <div><label>Potencial Final</label><input type="number" id="base-pot-final" value="82" min="35" max="99"></div>
+                        <div><label>Idade</label><input type="number" id="base-age" value="17" min="14" max="21"></div>
+                    </div>
+                    <div class="grid-4">
+                        <div><label>Altura (cm)</label><input type="number" id="base-height" value="178" min="150" max="210"></div>
+                        <div><label>Peso (kg)</label><input type="number" id="base-weight" value="72" min="45" max="110"></div>
+                        <div><label>Perna</label><select id="base-foot"><option>Destro</option><option>Canhoto</option><option>Ambidestro</option></select></div>
+                        <div><label>Nacionalidade</label><input type="text" id="base-nationality" value="Brasil"></div>
+                    </div>
+                    <button type="button" class="btn-purple btn-full" id="btn-add-base-player">➕ Adicionar à Categoria de Base</button>
+                    <div class="divider"></div>
+                    <div style="display:flex;gap:8px;margin-bottom:10px;">
+                        <button type="button" class="btn-blue" id="base-view-base" onclick="setYouthView('base')">⚽ Elenco da Base</button>
+                        <button type="button" class="btn-dark" id="base-view-called" onclick="setYouthView('convocado')">📞 Convocados</button>
+                    </div>
+                    <div id="base-player-list"></div>
+                </div>
+            </div>
         </div>
 
         <!-- ==================== ABA 9: TROFÉUS ==================== -->
@@ -1194,6 +1241,11 @@
         selectedKnockoutStage: "ALL",
         lastPlayedCompName: null,
         structure: { stadiumName: "Estádio São Januário", stadiumCapacity: 25000, stadiumMaint: 1.8, ctName: "CT Moacyr Barbosa", ctLevel: 3, ctMaint: 1.2, staff: [{ id: 901, name: "Comissão Técnica Base", role: "Técnico Principal", wage: 140 }] },
+        sponsors: [],
+        youthPlayers: [],
+        youthView: "base",
+        youthLastProcessedMonth: "2026-01",
+        youthNextGenerationMonth: "2026-04",
         trophies: [], competitions: [], editingCompetitionId: null,
         clubCategories: [], customClubs: [], editingCustomClubId: null, draftClubPlayers: [],
         scheduledMatches: [], activeScheduledMatchId: null, modalSelectedMatchId: null, renewingPlayerId: null,
@@ -1761,12 +1813,14 @@
 
     function buildFullSavePayload() {
         return {
-            version: 9.3, clubName: game.clubName, clubColor: game.clubColor, clubCrest: game.clubCrest,
+            version: 10.0, clubName: game.clubName, clubColor: game.clubColor, clubCrest: game.clubCrest,
             budget: game.budget, seasonYear: game.seasonYear, dateISO: game.date.toISOString(),
             windows: game.windows, fifaPeriods: game.fifaPeriods,
             apiConfig: game.apiConfig, remoteTables: game.remoteTables, activeTableId: game.activeTableId, lastPlayedCompName: game.lastPlayedCompName,
             structure: game.structure, trophies: game.trophies, competitions: game.competitions,
             clubCategories: game.clubCategories, customClubs: game.customClubs,
+            sponsors: game.sponsors, youthPlayers: game.youthPlayers, youthView: game.youthView,
+            youthLastProcessedMonth: game.youthLastProcessedMonth, youthNextGenerationMonth: game.youthNextGenerationMonth,
             scheduledMatches: game.scheduledMatches, squad: game.squad, lineups: game.lineups,
             matchesHistory: game.matchesHistory, offers: game.offers, feedLogs: game.feedLogs, nextId: game.nextId
         };
@@ -1811,6 +1865,11 @@
 
         game.structure = loaded.structure || { stadiumName: "Estádio Principal", stadiumCapacity: 25000, stadiumMaint: 1.8, ctName: "CT do Clube", ctLevel: 3, ctMaint: 1.2, staff: [] };
         if (!Array.isArray(game.structure.staff)) game.structure.staff = [];
+        game.sponsors = Array.isArray(loaded.sponsors) ? loaded.sponsors : [];
+        game.youthPlayers = Array.isArray(loaded.youthPlayers) ? loaded.youthPlayers : [];
+        game.youthView = loaded.youthView === "convocado" ? "convocado" : "base";
+        game.youthLastProcessedMonth = loaded.youthLastProcessedMonth || loaded.dateISO || "2026-01";
+        game.youthNextGenerationMonth = loaded.youthNextGenerationMonth || "2026-04";
         game.editingLineupId = null; game.editingCustomClubId = null; game.editingCompetitionId = null; game.draftClubPlayers = []; game.activeScheduledMatchId = null; game.modalSelectedMatchId = null; game.renewingPlayerId = null;
         game.nextId = loaded.nextId || 2000;
 
@@ -2291,17 +2350,187 @@
         else fb.innerHTML = '<div class="alert-box">⚠️ Pedida mínima estimada: <strong>€ ' + (Math.ceil(minWage / 5) * 5) + ' mil/mês</strong>.</div>';
     }
 
-    function getTotalAnnualStructureCosts() { var st = game.structure, staffMonthly = st.staff.reduce(function(acc, m) { return acc + (m.wage || 0); }, 0), staffAnnual = Math.round(((staffMonthly * 12) / 1000) * 100) / 100, maintAnnual = Math.round(((st.stadiumMaint || 0) + (st.ctMaint || 0)) * 100) / 100; return { staffMonthly: staffMonthly, staffAnnualMillions: staffAnnual, maintAnnualMillions: maintAnnual, totalAnnualMillions: Math.round((staffAnnual + maintAnnual) * 100) / 100 }; }
+    function getTotalAnnualStructureCosts() {
+        var st = game.structure, staffMonthly = st.staff.reduce(function(acc, m) { return acc + (m.wage || 0); }, 0),
+            staffAnnual = Math.round(((staffMonthly * 12) / 1000) * 100) / 100,
+            baseAnnual = Math.round((0.18 * (parseInt(st.ctLevel, 10) || 1) * (parseInt(st.ctLevel, 10) || 1)) * 100) / 100,
+            maintAnnual = Math.round(((st.stadiumMaint || 0) + (st.ctMaint || 0) + baseAnnual) * 100) / 100;
+        return { staffMonthly: staffMonthly, staffAnnualMillions: staffAnnual, maintAnnualMillions: maintAnnual, baseAnnualMillions: baseAnnual, totalAnnualMillions: Math.round((staffAnnual + maintAnnual) * 100) / 100 };
+    }
 
     function renderStructureTab() {
         var st = game.structure; document.getElementById('struct-stadium-name').value = st.stadiumName; document.getElementById('struct-stadium-cap').value = st.stadiumCapacity; document.getElementById('struct-stadium-maint').value = st.stadiumMaint; document.getElementById('struct-club-color').value = game.clubColor; document.getElementById('struct-ct-name').value = st.ctName; document.getElementById('struct-ct-level').value = st.ctLevel; document.getElementById('struct-ct-maint').value = st.ctMaint; document.getElementById('struct-club-crest').value = game.clubCrest;
         document.getElementById('staff-list-container').innerHTML = st.staff.map(function(m) { return '<div class="lineup-card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;"><div><strong>' + m.name + '</strong> — ' + m.role + ' (€ ' + m.wage + ' mil/mês)</div><button type="button" class="btn-danger" style="padding:3px 8px;font-size:0.72rem;" onclick="removeStaffMember(' + m.id + ')">X</button></div>'; }).join('');
-        var costs = getTotalAnnualStructureCosts(); document.getElementById('structure-costs-summary').innerHTML = 'Comissão: <strong>€ ' + costs.staffMonthly + ' mil/mês</strong> (€ ' + costs.staffAnnualMillions.toFixed(2) + 'M/ano) | Manutenção: <strong>€ ' + costs.maintAnnualMillions.toFixed(2) + 'M/ano</strong> | Total: <strong style="color:#f87171;">€ ' + costs.totalAnnualMillions.toFixed(2) + 'M</strong>';
+        var costs = getTotalAnnualStructureCosts(); document.getElementById('structure-costs-summary').innerHTML = 'Comissão: <strong>€ ' + costs.staffMonthly + ' mil/mês</strong> (€ ' + costs.staffAnnualMillions.toFixed(2) + 'M/ano) | Manutenção: <strong>€ ' + costs.maintAnnualMillions.toFixed(2) + 'M/ano</strong> (inclui Base € ' + costs.baseAnnualMillions.toFixed(2) + 'M) | Total: <strong style="color:#f87171;">€ ' + costs.totalAnnualMillions.toFixed(2) + 'M</strong>';
+        renderSponsors();
+        renderBasePlayers();
     }
 
     function saveStructureSettings() { game.structure.stadiumName = document.getElementById('struct-stadium-name').value.trim() || "Estádio Principal"; game.structure.stadiumCapacity = parseInt(document.getElementById('struct-stadium-cap').value, 10) || 20000; game.structure.stadiumMaint = parseNum(document.getElementById('struct-stadium-maint').value, 0); game.clubColor = document.getElementById('struct-club-color').value || "#111827"; game.structure.ctName = document.getElementById('struct-ct-name').value.trim() || "CT do Clube"; game.structure.ctLevel = parseInt(document.getElementById('struct-ct-level').value, 10) || 3; game.structure.ctMaint = parseNum(document.getElementById('struct-ct-maint').value, 0); game.clubCrest = document.getElementById('struct-club-crest').value.trim(); saveGameToLocalStorage(); renderStructureTab(); updateAllUI(); renderMainMenuStandingsWidget(); renderFullStandingsSection(); }
     function addStaffMember() { var name = document.getElementById('staff-name').value.trim(); if (!name) return alert("Digite o nome."); game.structure.staff.push({ id: game.nextId++, name: name, role: document.getElementById('staff-role').value, wage: parseNum(document.getElementById('staff-wage').value, 100) }); document.getElementById('staff-name').value = ''; saveGameToLocalStorage(); renderStructureTab(); }
     window.removeStaffMember = function(id) { game.structure.staff = game.structure.staff.filter(function(s) { return s.id !== id; }); saveGameToLocalStorage(); renderStructureTab(); };
+
+    function getMonthKey(d) { d = parseAnyDateSafe(d); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+    function addMonthsToDate(year, monthIndex, months) { var d = createSafeLocalDate(year, monthIndex, 1); d.setMonth(d.getMonth() + months); return d; }
+    function sponsorStatusText(s) {
+        if (!s.active) return '<span style="color:#f87171;font-weight:bold;">Sem patrocínio</span>';
+        var y = Math.floor(s.remainingMonths / 12), m = s.remainingMonths % 12;
+        return '<strong style="color:#34d399;">Renovação em ' + y + 'a ' + m + 'm</strong>';
+    }
+    function renderSponsors() {
+        var box = document.getElementById("sponsors-list"); if (!box) return;
+        box.innerHTML = game.sponsors.length ? game.sponsors.map(function(s) {
+            var icon = s.icon ? '<img src="' + s.icon + '" style="width:34px;height:34px;object-fit:contain;border-radius:5px;background:#fff;" onerror="this.style.display=\'none\'">' : '<span style="font-size:1.4rem;">🤝</span>';
+            return '<div class="lineup-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><div style="display:flex;align-items:center;gap:8px;">' + icon + '<div><strong>' + s.name + '</strong><div style="font-size:0.78rem;color:var(--text-muted);">' + s.type + ' | € ' + s.value.toFixed(1) + 'M/ano</div><div style="font-size:0.78rem;">' + sponsorStatusText(s) + '</div></div></div><button type="button" class="btn-danger" style="padding:3px 8px;font-size:0.72rem;" onclick="removeSponsor(' + s.id + ')">X</button></div>';
+        }).join("") : '<p style="color:var(--text-muted);">Nenhum patrocínio ativo.</p>';
+    }
+    function addSponsor() {
+        var name = document.getElementById("sponsor-name").value.trim(); if (!name) return alert("Digite o nome da empresa.");
+        var years = Math.max(1, parseInt(document.getElementById("sponsor-years").value, 10) || 1);
+        var value = parseNum(document.getElementById("sponsor-value").value, 0);
+        game.sponsors.push({ id: game.nextId++, type: document.getElementById("sponsor-type").value, name: name, icon: document.getElementById("sponsor-icon").value.trim(), value: value, years: years, remainingMonths: years * 12, active: true });
+        if (value > 0) {
+            game.budget = Math.round((game.budget + value) * 100) / 100;
+            addFeed("🤝 <strong>" + name + "</strong> pagou € " + value.toFixed(1) + "M pela assinatura do contrato.");
+        }
+        document.getElementById("sponsor-name").value = ""; saveGameToLocalStorage(); renderSponsors();
+    }
+    window.removeSponsor = function(id) { game.sponsors = game.sponsors.filter(function(s) { return s.id !== id; }); saveGameToLocalStorage(); renderSponsors(); };
+
+    function processMonthlySystem() {
+        var key = getMonthKey(game.date);
+        if (game.youthLastProcessedMonth === key) return;
+        game.youthLastProcessedMonth = key;
+        game.sponsors.forEach(function(s) {
+            if (!s.active) return;
+            if (parseAnyDateSafe(game.date).getMonth() === 0) {
+                game.budget = Math.round((game.budget + (s.value || 0)) * 100) / 100;
+                addFeed("🤝 <strong>" + s.name + "</strong> pagou € " + (s.value || 0).toFixed(1) + "M em patrocínio.");
+            }
+            s.remainingMonths = Math.max(0, s.remainingMonths - 1);
+            if (s.remainingMonths === 0) { s.active = false; addFeed("📉 <strong>" + s.name + "</strong> encerrou o contrato de " + s.type + "."); }
+        });
+        processYouthMonth();
+        saveGameToLocalStorage();
+    }
+
+    window.setYouthView = function(view) {
+        game.youthView = view === "convocado" ? "convocado" : "base";
+        saveGameToLocalStorage();
+        renderBasePlayers();
+    };
+    function updateYouthViewButtons() {
+        var baseButton = document.getElementById("base-view-base");
+        var calledButton = document.getElementById("base-view-called");
+        if (!baseButton || !calledButton) return;
+        if (game.youthView === "convocado") {
+            baseButton.className = "btn-dark";
+            calledButton.className = "btn-blue";
+        } else {
+            baseButton.className = "btn-blue";
+            calledButton.className = "btn-dark";
+        }
+    }
+    function youthAge(p) { return p.age + (p.ageMonths || 0) / 12; }
+    function generateYouthPlayer() {
+        var level = Math.max(1, Math.min(5, parseInt(game.structure.ctLevel, 10) || 1));
+        var firstNames = ["Davi","Lucas","Miguel","Arthur","Gabriel","Rafael","Enzo","Luan","João","Pedro","Matheus","Bernardo","Theo","Vicente","Samuel","Nicolas","Felipe","Henrique","Caio","Gustavo","Otávio","Murilo","Leonardo","Benjamin","Joaquim"];
+        var surnames = ["Silva","Souza","Oliveira","Santos","Pereira","Costa","Rodrigues","Martins","Almeida","Nascimento","Araújo","Ribeiro","Cardoso","Mendes","Barbosa","Ferreira","Teixeira","Monteiro","Carvalho","Moreira","Vieira","Campos","Correia","Lopes","Farias","Moura"];
+        var positions = ["GOL","ZAG","LAT","VOL","MEI","ATA"];
+        var first = firstNames[Math.floor(Math.random() * firstNames.length)], surname = surnames[Math.floor(Math.random() * surnames.length)];
+        var age = 16 + Math.floor(Math.random() * 5);
+        var baseOvr = 52 + level * 3 + Math.floor(Math.random() * 8);
+        var potInitial = Math.min(99, baseOvr + 5 + level + Math.floor(Math.random() * 5));
+        var potFinal = Math.min(99, potInitial + 3 + level + Math.floor(Math.random() * 8));
+        return { id: game.nextId++, firstName: first, lastName: surname, nameHidden: false, pos: positions[Math.floor(Math.random() * positions.length)], age: age, ageMonths: 0, ovr: baseOvr, potInitial: potInitial, potFinal: potFinal, height: 168 + Math.floor(Math.random() * 23), weight: 58 + Math.floor(Math.random() * 20), foot: ["Destro","Destro","Destro","Canhoto","Ambidestro"][Math.floor(Math.random() * 5)], nationality: ["Brasil","Brasil","Brasil","Portugal","Uruguai","Argentina","Colômbia"][Math.floor(Math.random() * 7)], status: "base", potentialsHidden: true, revealOnPromotion: true };
+    }
+    function processYouthMonth() {
+        var level = Math.max(1, Math.min(5, parseInt(game.structure.ctLevel, 10) || 1));
+        var key = getMonthKey(game.date);
+        if (key >= game.youthNextGenerationMonth) {
+            var minimumBonus = level - 1;
+            var extraRange = 7 - minimumBonus;
+            var count = 3 + minimumBonus + Math.floor(Math.random() * extraRange);
+            for (var i = 0; i < count; i++) game.youthPlayers.push(generateYouthPlayer());
+            addFeed("🌱 <strong>" + count + " novos atletas</strong> chegaram às categorias de base.");
+            var d = parseAnyDateSafe(game.date); d.setMonth(d.getMonth() + 3);
+            game.youthNextGenerationMonth = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+        }
+        var promotedIds = [];
+        game.youthPlayers.forEach(function(p) {
+            p.ageMonths = (p.ageMonths || 0) + 1;
+            if (p.ageMonths >= 12) { p.age++; p.ageMonths -= 12; }
+            var growthChance = 0.18 + level * 0.12;
+            var ceiling = p.potFinal;
+            var initialReached = p.ovr >= p.potInitial;
+            if (p.ovr < p.potInitial && p.ovr < ceiling && Math.random() < growthChance) {
+                p.ovr = Math.min(p.potInitial, p.ovr + (level >= 4 && Math.random() < 0.28 ? 2 : 1));
+            } else if (initialReached && p.ovr < ceiling && Math.random() < (growthChance * (0.42 + level * 0.08))) {
+                p.ovr = Math.min(ceiling, p.ovr + 1);
+            }
+            if (youthAge(p) >= 21) promotedIds.push(p.id);
+        });
+        promotedIds.forEach(function(id) { promoteYouthPlayer(id, true); });
+    }
+
+    function createMainPlayerFromYouth(p) {
+        var level = Math.max(1, Math.min(5, parseInt(game.structure.ctLevel, 10) || 1));
+        var ctBoostChance = 0.12 + level * 0.14;
+        if (Math.random() < ctBoostChance) p.ovr = Math.min(p.potFinal, p.ovr + (level >= 4 ? 2 : 1));
+        p.potentialsHidden = false;
+        var fullName = p.firstName + " " + p.lastName;
+        return { id: game.nextId++, name: fullName, kitNumber: 90 + (game.squad.length % 10), pos: p.pos, age: Math.max(21, Math.floor(youthAge(p))), ovr: p.ovr, staminaAttr: 72 + level * 3, fitness: 100, value: Math.max(0.1, Math.round((p.ovr - 50) * 0.035 * 10) / 10), releaseClause: 0, contractYears: 2, wage: 2 + Math.floor(Math.random() * 7), agentProfile: "Liberal", happiness: 3, hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {}, potInitial: p.potInitial, potFinal: p.potFinal, potentialsRevealed: true, youthOrigin: true };
+    }
+    function promoteYouthPlayer(id, automatic) {
+        var p = game.youthPlayers.find(function(x) { return x.id === id; }); if (!p) return;
+        var main = createMainPlayerFromYouth(p);
+        if (!game.squad.some(function(x) { return x.youthOrigin && x.youthId === p.id })) { main.youthId = p.id; game.squad.push(main); }
+        game.youthPlayers = game.youthPlayers.filter(function(x) { return x.id !== id; });
+        addFeed((automatic ? "⚠️ <strong>Obrigatória:</strong> " : "⬆️ ") + "<strong>" + p.firstName + " " + p.lastName + "</strong> subiu ao elenco principal. Potencial revelado: " + p.potInitial + "-" + p.potFinal + ".");
+        saveGameToLocalStorage(); updateAllUI(); renderBasePlayers();
+    }
+    function convokeYouthPlayer(id) {
+        var p = game.youthPlayers.find(function(x) { return x.id === id; }); if (!p) return;
+        var main = createMainPlayerFromYouth(p);
+        main.youthId = p.id;
+        if (!game.squad.some(function(x) { return x.youthId === p.id })) game.squad.push(main);
+        p.status = "convocado";
+        addFeed("📞 <strong>" + p.firstName + " " + p.lastName + "</strong> foi convocado para o elenco principal.");
+        saveGameToLocalStorage(); updateAllUI(); renderBasePlayers();
+    }
+    window.returnYouthPlayer = function(id) { var p = game.youthPlayers.find(function(x) { return x.id === id; }); if (!p) return; p.status = "base"; game.squad = game.squad.filter(function(x) { return x.youthId !== id }); saveGameToLocalStorage(); updateAllUI(); renderBasePlayers(); addFeed("↩️ <strong>" + p.firstName + " " + p.lastName + "</strong> voltou à categoria de base."); };
+    window.expelYouthPlayer = function(id) { var p = game.youthPlayers.find(function(x) { return x.id === id; }); if (!p) return; if (!confirm("Expulsar " + p.firstName + " " + p.lastName + " da base?")) return; game.youthPlayers = game.youthPlayers.filter(function(x) { return x.id !== id; }); saveGameToLocalStorage(); renderBasePlayers(); };
+    window.promoteYouthPlayer = function(id) { promoteYouthPlayer(id, false); };
+    window.convokeYouthPlayer = function(id) { convokeYouthPlayer(id); };
+
+    function renderBasePlayers() {
+        var box = document.getElementById("base-player-list"); if (!box) return;
+        updateYouthViewButtons();
+        var list = game.youthPlayers.filter(function(p) { return p.status === game.youthView; });
+        box.innerHTML = list.length ? list.map(function(p) {
+            var actions = game.youthView === "convocado"
+                ? '<button type="button" class="btn-warning" style="padding:4px 8px;font-size:0.72rem;" onclick="returnYouthPlayer(' + p.id + ')">↩️ Voltar à Base</button>'
+                : '<button type="button" class="btn-danger" style="padding:4px 8px;font-size:0.72rem;" onclick="expelYouthPlayer(' + p.id + ')">Expulsar</button> <button type="button" class="btn-blue" style="padding:4px 8px;font-size:0.72rem;" onclick="convokeYouthPlayer(' + p.id + ')">📞 Convocar</button> <button type="button" class="btn-purple" style="padding:4px 8px;font-size:0.72rem;" onclick="promoteYouthPlayer(' + p.id + ')">⬆️ Promover</button>';
+            return '<div class="lineup-card" style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><strong>' + p.firstName + ' ' + p.lastName + '</strong> <span class="pos-tag">' + p.pos + '</span> <span class="ovr-badge">' + p.ovr + '</span><div style="font-size:0.78rem;color:var(--text-muted);">' + p.nationality + ' | ' + p.age + ' anos | ' + p.height + 'cm | ' + p.weight + 'kg | ' + p.foot + '</div></div><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">' + actions + '</div></div></div>';
+        }).join("") : '<p style="color:var(--text-muted);">Nenhum jogador nesta categoria.</p>';
+        var level = Math.max(1, Math.min(5, parseInt(game.structure.ctLevel, 10) || 1));
+        document.getElementById("base-summary").innerHTML = 'CT: <strong>Nível ' + level + '</strong> | Base: <strong>' + game.youthPlayers.filter(function(p) { return p.status === "base"; }).length + '</strong> | Convocados: <strong>' + game.youthPlayers.filter(function(p) { return p.status === "convocado"; }).length + '</strong> | Próximos jovens: <strong>' + game.youthNextGenerationMonth + '</strong>';
+    }
+
+    function addBasePlayer() {
+        var first = document.getElementById("base-first-name").value.trim();
+        var last = document.getElementById("base-last-name").value.trim();
+        if (!first || !last) return alert("Preencha nome e sobrenome.");
+        var initial = Math.max(35, Math.min(99, parseInt(document.getElementById("base-pot-initial").value, 10) || 70));
+        var final = Math.max(initial, Math.min(99, parseInt(document.getElementById("base-pot-final").value, 10) || initial));
+        var age = Math.max(14, Math.min(21, parseInt(document.getElementById("base-age").value, 10) || 17));
+        game.youthPlayers.push({ id: game.nextId++, firstName: first, lastName: last, pos: document.getElementById("base-pos").value, age: age, ageMonths: 0, ovr: Math.max(35, Math.min(99, parseInt(document.getElementById("base-ovr").value, 10) || 65)), potInitial: initial, potFinal: final, height: parseInt(document.getElementById("base-height").value, 10) || 178, weight: parseInt(document.getElementById("base-weight").value, 10) || 72, foot: document.getElementById("base-foot").value, nationality: document.getElementById("base-nationality").value.trim() || "Brasil", status: "base", potentialsHidden: true, revealOnPromotion: true });
+        document.getElementById("base-first-name").value = "";
+        document.getElementById("base-last-name").value = "";
+        saveGameToLocalStorage();
+        renderBasePlayers();
+        addFeed("➕ <strong>" + first + " " + last + "</strong> foi inscrito na categoria de base.");
+    }
 
     function renderTrophiesTab() { document.getElementById('trophy-season').value = game.seasonYear; document.getElementById('ui-trophy-count').innerText = game.trophies.length; document.getElementById('trophies-list-container').innerHTML = game.trophies.length === 0 ? '<p style="color:var(--text-muted);">Sem troféus.</p>' : game.trophies.map(function(t) { return '<div class="trophy-card"><div><strong style="color:#fde047;">🏆 ' + t.competition + '</strong><div style="font-size:0.8rem;color:var(--text-muted);">Temporada ' + t.season + '</div></div><strong style="color:#34d399;">+€ ' + t.prize.toFixed(1) + 'M</strong></div>'; }).join(''); }
     function addTrophy() { var comp = document.getElementById('trophy-comp-name').value.trim(); if (!comp) return alert("Digite a competição."); var season = parseInt(document.getElementById('trophy-season').value, 10) || game.seasonYear, prize = parseNum(document.getElementById('trophy-prize').value, 0); game.trophies.unshift({ id: game.nextId++, competition: comp, season: season, prize: prize }); game.budget = Math.round((game.budget + prize) * 100) / 100; document.getElementById('trophy-comp-name').value = ''; saveGameToLocalStorage(); renderTrophiesTab(); updateAllUI(); }
@@ -2458,6 +2687,7 @@
             cur = createSafeLocalDate(cur.getFullYear(), cur.getMonth(), cur.getDate() + 1);
             game.date = cur;
             checkDailyInjuryAndFitnessRecovery();
+            processMonthlySystem();
             if (isTransferWindowOpen() && game.squad.length > 0 && Math.random() < 0.38) generateCoherentOffer();
             var mt = getUnplayedMatchForDate(cur);
             if (mt) { addFeed("⚽ <strong>DIA DE JOGO (" + formatDateObj(cur) + "):</strong> vs <strong>" + mt.opponent + "</strong>."); if (daysToAdvance > 1) break; }
@@ -2606,6 +2836,8 @@
     document.getElementById('btn-submit-renewal').addEventListener('click', submitContractRenewal);
     document.getElementById('btn-save-structure').addEventListener('click', saveStructureSettings);
     document.getElementById('btn-add-staff').addEventListener('click', addStaffMember);
+    document.getElementById('btn-add-sponsor').addEventListener('click', addSponsor);
+    document.getElementById('btn-add-base-player').addEventListener('click', addBasePlayer);
     document.getElementById('btn-add-trophy').addEventListener('click', addTrophy);
     document.getElementById('btn-create-competition').addEventListener('click', handleCreateCompetitionClick);
     document.getElementById('btn-cancel-edit-comp').addEventListener('click', cancelEditCompetition);
