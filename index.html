@@ -1868,7 +1868,27 @@
         game.structure = loaded.structure || { stadiumName: "Estádio Principal", stadiumCapacity: 25000, stadiumMaint: 1.8, ctName: "CT do Clube", ctLevel: 3, ctMaint: 1.2, staff: [] };
         if (!Array.isArray(game.structure.staff)) game.structure.staff = [];
         game.sponsors = Array.isArray(loaded.sponsors) ? loaded.sponsors : [];
-        game.youthPlayers = Array.isArray(loaded.youthPlayers) ? loaded.youthPlayers : [];
+        game.nextId = loaded.nextId || 2000;
+        game.youthPlayers = (Array.isArray(loaded.youthPlayers) ? loaded.youthPlayers : []).filter(function(p) {
+            return p && typeof p === "object";
+        }).map(function(p) {
+            var youthPlayer = Object.assign({}, p);
+            youthPlayer.id = typeof p.id === "number" ? p.id : game.nextId++;
+            youthPlayer.firstName = p.firstName || "";
+            youthPlayer.lastName = p.lastName || "";
+            youthPlayer.pos = p.pos || "ATA";
+            youthPlayer.age = typeof p.age === "number" ? p.age : 17;
+            youthPlayer.ageMonths = typeof p.ageMonths === "number" ? p.ageMonths : 0;
+            youthPlayer.ovr = typeof p.ovr === "number" ? p.ovr : 60;
+            youthPlayer.potInitial = typeof p.potInitial === "number" ? p.potInitial : youthPlayer.ovr;
+            youthPlayer.potFinal = typeof p.potFinal === "number" ? p.potFinal : youthPlayer.potInitial;
+            youthPlayer.height = typeof p.height === "number" ? p.height : 178;
+            youthPlayer.weight = typeof p.weight === "number" ? p.weight : 72;
+            youthPlayer.foot = p.foot || "Destro";
+            youthPlayer.nationality = p.nationality || "Brasil";
+            youthPlayer.status = p.status === "convocado" ? "convocado" : "base";
+            return youthPlayer;
+        });
         game.youthView = loaded.youthView === "convocado" ? "convocado" : "base";
         game.youthLastProcessedMonth = loaded.youthLastProcessedMonth || loaded.dateISO || "2026-01";
         game.youthNextGenerationMonth = loaded.youthNextGenerationMonth || "2026-04";
@@ -1885,8 +1905,6 @@
             }
         }
         game.editingLineupId = null; game.editingCustomClubId = null; game.editingCompetitionId = null; game.draftClubPlayers = []; game.activeScheduledMatchId = null; game.modalSelectedMatchId = null; game.renewingPlayerId = null;
-        game.nextId = loaded.nextId || 2000;
-
         if (game.competitions.length === 0) createDefaultCompetitions();
         if (game.clubCategories.length === 0) createDefaultCategoriesAndClubs();
 
@@ -1895,7 +1913,7 @@
 
         game.squad = (Array.isArray(loaded.squad) ? loaded.squad : []).map(function(p, idx) {
             var val = typeof p.value === 'number' ? p.value : 5.0;
-            return { id: p.id || (game.nextId++), name: p.name || "Jogador", kitNumber: typeof p.kitNumber === 'number' ? p.kitNumber : (idx + 1), pos: p.pos || "ATA", age: typeof p.age === 'number' ? p.age : 22, ovr: typeof p.ovr === 'number' ? p.ovr : 75, staminaAttr: typeof p.staminaAttr === 'number' ? p.staminaAttr : 78, fitness: typeof p.fitness === 'number' ? p.fitness : 100, value: val, releaseClause: typeof p.releaseClause === 'number' ? p.releaseClause : Math.round(val * 2.5 * 2) / 2, contractYears: typeof p.contractYears === 'number' ? p.contractYears : 3, wage: typeof p.wage === 'number' ? p.wage : 120, agentProfile: p.agentProfile || "Profissional", happiness: typeof p.happiness === 'number' ? p.happiness : 3, hiddenGoals: typeof p.hiddenGoals === 'number' ? p.hiddenGoals : 0, hiddenAssists: typeof p.hiddenAssists === 'number' ? p.hiddenAssists : 0, hiddenMatches: typeof p.hiddenMatches === 'number' ? p.hiddenMatches : 0, injury: p.injury || null, compStats: p.compStats || {} };
+            return { id: p.id || (game.nextId++), name: p.name || "Jogador", kitNumber: typeof p.kitNumber === 'number' ? p.kitNumber : (idx + 1), pos: p.pos || "ATA", age: typeof p.age === 'number' ? p.age : 22, ovr: typeof p.ovr === 'number' ? p.ovr : 75, staminaAttr: typeof p.staminaAttr === 'number' ? p.staminaAttr : 78, fitness: typeof p.fitness === 'number' ? p.fitness : 100, value: val, releaseClause: typeof p.releaseClause === 'number' ? p.releaseClause : Math.round(val * 2.5 * 2) / 2, contractYears: typeof p.contractYears === 'number' ? p.contractYears : 3, wage: typeof p.wage === 'number' ? p.wage : 120, agentProfile: p.agentProfile || "Profissional", happiness: typeof p.happiness === 'number' ? p.happiness : 3, hiddenGoals: typeof p.hiddenGoals === 'number' ? p.hiddenGoals : 0, hiddenAssists: typeof p.hiddenAssists === 'number' ? p.hiddenAssists : 0, hiddenMatches: typeof p.hiddenMatches === 'number' ? p.hiddenMatches : 0, injury: p.injury || null, compStats: p.compStats || {}, youthId: typeof p.youthId === "number" ? p.youthId : null, youthOrigin: p.youthOrigin === true, potInitial: typeof p.potInitial === "number" ? p.potInitial : undefined, potFinal: typeof p.potFinal === "number" ? p.potFinal : undefined, potentialsRevealed: p.potentialsRevealed === true };
         });
 
         if (game.lineups.length === 0 && game.squad.length >= 11) createDefaultLineupFromSquad();
