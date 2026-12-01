@@ -2529,7 +2529,7 @@
             }
             if (youthAge(p) >= 21) promotedIds.push(p.id);
         });
-        promotedIds.forEach(function(id) { promoteYouthPlayer(id, true); });
+        promotedIds.forEach(function(id) { performPromoteYouthPlayer(id, true); });
     }
 
     function createMainPlayerFromYouth(p) {
@@ -2540,7 +2540,7 @@
         var fullName = p.firstName + " " + p.lastName;
         return { id: game.nextId++, name: fullName, kitNumber: 90 + (game.squad.length % 10), pos: p.pos, age: Math.max(21, Math.floor(youthAge(p))), ovr: p.ovr, staminaAttr: 72 + level * 3, fitness: 100, value: Math.max(0.1, Math.round((p.ovr - 50) * 0.035 * 10) / 10), releaseClause: 0, contractYears: 2, wage: 2 + Math.floor(Math.random() * 7), agentProfile: "Liberal", happiness: 3, hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {}, potInitial: p.potInitial, potFinal: p.potFinal, potentialsRevealed: true, youthOrigin: true };
     }
-    function promoteYouthPlayer(id, automatic) {
+    function performPromoteYouthPlayer(id, automatic) {
         var p = game.youthPlayers.find(function(x) { return x.id === id; }); if (!p) return;
         var main = createMainPlayerFromYouth(p);
         if (!game.squad.some(function(x) { return x.youthOrigin && x.youthId === p.id })) { main.youthId = p.id; game.squad.push(main); }
@@ -2548,7 +2548,7 @@
         addFeed((automatic ? "⚠️ <strong>Obrigatória:</strong> " : "⬆️ ") + "<strong>" + p.firstName + " " + p.lastName + "</strong> subiu ao elenco principal. Potencial revelado: " + p.potInitial + "-" + p.potFinal + ".");
         saveGameToLocalStorage(); updateAllUI(); renderBasePlayers();
     }
-    function convokeYouthPlayer(id) {
+    function performConvokeYouthPlayer(id) {
         var p = game.youthPlayers.find(function(x) { return x.id === id; }); if (!p) return;
         var main = createMainPlayerFromYouth(p);
         main.youthId = p.id;
@@ -2559,8 +2559,8 @@
     }
     window.returnYouthPlayer = function(id) { var p = game.youthPlayers.find(function(x) { return x.id === id; }); if (!p) return; p.status = "base"; game.squad = game.squad.filter(function(x) { return x.youthId !== id }); saveGameToLocalStorage(); updateAllUI(); renderBasePlayers(); addFeed("↩️ <strong>" + p.firstName + " " + p.lastName + "</strong> voltou à categoria de base."); };
     window.expelYouthPlayer = function(id) { var p = game.youthPlayers.find(function(x) { return x.id === id; }); if (!p) return; if (!confirm("Expulsar " + p.firstName + " " + p.lastName + " da base?")) return; game.youthPlayers = game.youthPlayers.filter(function(x) { return x.id !== id; }); saveGameToLocalStorage(); renderBasePlayers(); };
-    window.promoteYouthPlayer = function(id) { promoteYouthPlayer(id, false); };
-    window.convokeYouthPlayer = function(id) { convokeYouthPlayer(id); };
+    window.promoteYouthPlayer = function(id) { performPromoteYouthPlayer(id, false); };
+    window.convokeYouthPlayer = function(id) { performConvokeYouthPlayer(id); };
 
     function renderBasePlayers() {
         var box = document.getElementById("base-player-list"); if (!box) return;
