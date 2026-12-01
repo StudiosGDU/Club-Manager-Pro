@@ -1492,34 +1492,162 @@
         var url = (game.apiConfig && game.apiConfig.url || "").trim();
         var token = (game.apiConfig && game.apiConfig.token || "").trim();
 
-        if (blockingOverlay) showLoadingScreen("Conectando ao banco de dados online para carregar as tabelas...");
+        if (blockingOverlay) {
+            showLoadingScreen("Conectando ao Horizonte Server...");
+        }
 
         if (!url) {
-            document.getElementById('ui-realtime-status').innerText = "Sem URL de API (Use JSON na aba Tabela ou configure na Customização)";
+            document.getElementById('ui-realtime-status').innerText =
+                "Sem URL de API configurada.";
+
             if (blockingOverlay) {
-                document.getElementById('loading-status-text').innerText = "Nenhuma URL de API configurada ainda. Importe um JSON de tabela ou continue com os dados atuais.";
+                document.getElementById('loading-status-text').innerText =
+                    "Configure a URL da API para continuar.";
             }
+
             return false;
         }
 
         try {
-            var headers = { "Content-Type": "application/json" };
-            if (token) headers["Authorization"] = token.indexOf("Bearer ") === 0 ? token : ("Bearer " + token);
-            var resp = await fetch(url, { method: "GET", headers: headers });
-            if (!resp.ok) throw new Error("HTTP " + resp.status);
-            var json = await resp.json();
-            var normalized = normalizeStandingsPayload(json);
-            if (normalized && normalized.length > 0) {
-                ingestRemoteTables(normalized, "API");
-                if (blockingOverlay) hideLoadingScreen();
-                return true;
+            var baseUrl = url.replace(/\/+$/, "");
+
+            var headers = {
+                "Content-Type": "application/json"
+            };
+
+            if (token) {
+                headers["Authorization"] =
+                    token.indexOf("Bearer ") === 0
+                        ? token
+                        : ("Bearer " + token);
             }
-            throw new Error("Formato de tabela não reconhecido.");
-        } catch (err) {
-            document.getElementById('ui-realtime-status').innerText = "API Offline/Erro: " + err.message;
+
+            // ETAPA 1: Buscar a lista de competições
+            var listResp = await fetch(baseUrl, {
+                method: "GET",
+                headers: headers
+            });
+
+            if (!listResp.ok) {
+                throw new Error("Erro ao listar competições: HTTP " + listResp.status);
+            }
+
+            var listJson = await listResp.json();
+
+            if (!Array.isArray(listJson.competitions)) {
+                throw new Error("A API não retornou uma lista válida de competições.");
+            }
+
+            var targets = [];
+
+            listJson.competitions.forEach(function(comp) {
+                if (!comp || !comp.id || !Array.isArray(comp.seasons)) return;
+
+                comp.seasons.forEach(function(season) {
+                    targets.push({
+                        id: comp.id,
+                        season: season
+                    });
+                });
+            });
+
+            if (targets.length === 0) {
+                throw new Error("Nenhuma competição com temporada disponível.");
+            }
+
+            // ETAPA 2: Buscar os dados completos de cada competição
+            var results = await Promise.all(
+                targets.map(async function(target) {
+                    try {
+                        var detailUrl =
+                            baseUrl + "/" +
+                            encodeURIComponent(target.id) +
+                            "/seasons/" +
+                            encodeURIComponent(target.season);
+
+                        var detailResp = await fetch(detailUrl, {
+                            method: "GET",
+                            headers: headers
+                        });
+
+                        if (!detailResp.ok) {
+                            throw new Error(
+                                target.id + ": HTTP " + detailResp.status
+                            );
+                        }
+
+                        var detailJson = await detailResp.json();
+
+                        // Extrai o JSON completo salvo no PostgreSQL
+                        var competitionData = detailJson.data || detailJson;
+
+                        var normalized =
+                            normalizeStandingsPayload(competitionData);
+
+                        if (!normalized || normalized.length === 0) {
+                            throw new Error(
+                                target.id + ": formato de dados desconhecido"
+                            );
+                        }
+
+                        return {
+                            success: true,
+                            tables: normalized
+                        };
+
+                    } catch (error) {
+                        return {
+                            success: false,
+                            error: error.message
+                        };
+                    }
+                })
+            );
+
+            // ETAPA 3: Consolidar os resultados
+            var allTables = [];
+            var failures = [];
+
+            results.forEach(function(result) {
+                if (result.success) {
+                    allTables = allTables.concat(result.tables);
+                } else {
+                    failures.push(result.error);
+                }
+            });
+
+            if (allTables.length === 0) {
+                throw new Error(
+                    failures.length
+                        ? failures.join(" | ")
+                        : "Nenhuma tabela foi carregada."
+                );
+            }
+
+            // ETAPA 4: Importar para o Club Manager
+            ingestRemoteTables(allTables, "API");
+
+            document.getElementById('ui-realtime-status').innerText =
+                "Sincronizado: " + allTables.length + " tabela(s)" +
+                (failures.length ? " | Algumas falhas na importação." : "");
+
             if (blockingOverlay) {
-                document.getElementById('loading-status-text').innerText = "Não foi possível obter resposta da API (" + err.message + "). Você pode importar um JSON agora ou continuar.";
+                hideLoadingScreen();
             }
+
+            return true;
+
+        } catch (err) {
+            document.getElementById('ui-realtime-status').innerText =
+                "API Offline/Erro: " + err.message;
+
+            if (blockingOverlay) {
+                document.getElementById('loading-status-text').innerText =
+                    "Não foi possível carregar as competições: " + err.message;
+            }
+
+            console.error("Erro na integração com Horizonte Server:", err);
+
             return false;
         }
     }
