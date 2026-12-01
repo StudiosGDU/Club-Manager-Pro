@@ -341,6 +341,7 @@
         .cal-day-cell.fifa-day { border: 2px solid rgb(214, 255, 153); }
         .cal-day-cell.clickable-match { cursor: pointer; }
         .cal-day-cell.clickable-match:hover { border-color: #60a5fa; }
+        .cal-transfer-window-icon { position: absolute; left: 6px; top: 50%; width: 23px; height: 23px; object-fit: cover; border-radius: 4px; transform: translateY(-50%); pointer-events: none; }
         .cal-day-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; }
         .cal-day-num { font-weight: 800; color: #f8fafc; font-size: 0.85rem; }
         .cal-venue-icon { font-size: 0.78rem; line-height: 1; background: rgba(30, 41, 59, 0.9); padding: 2px 4px; border-radius: 4px; border: 1px solid #475569; }
@@ -1242,6 +1243,14 @@
     ];
 
     var MONTHS_PT = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+    var TRANSFER_WINDOW_ICON_SRC = "data:image/png;base64," +
+        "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";
 
     var game = {
         clubName: "Meu Clube", clubColor: "#111827", clubCrest: "", budget: 15.0,
@@ -2318,6 +2327,7 @@
         var daysInMonth = new Date(yNum, mIdx + 1, 0).getDate();
 
         var matchesByDay = {};
+        var transferWindowMonth = isMonthInTransferWindow(mIdx);
         for (var i = 0; i < game.scheduledMatches.length; i++) {
             var m = game.scheduledMatches[i];
             var md = parseAnyDateSafe(m.dateISO);
@@ -2341,6 +2351,9 @@
 
             var cls = 'cal-day-cell' + (isToday ? ' today' : '') + (fifaMatch ? ' fifa-day' : '') + (firstMatch ? ' clickable-match' : '');
             var clickAttr = firstMatch ? ' onclick="openCalendarDayModal(' + firstMatch.id + ')" title="Clique para ver, editar ou remover a partida"' : (fifaMatch ? ' title="Data FIFA: ' + (fifaMatch.label || '') + '"' : '');
+            var transferWindowIconHtml = transferWindowMonth
+                ? '<img class="cal-transfer-window-icon" src="' + TRANSFER_WINDOW_ICON_SRC + '" alt="Janela de transferência" title="Janela de transferência">'
+                : '';
 
             var venueIconHtml = '', compIconHtml = '', oppCrestHtml = '';
             if (firstMatch) {
@@ -2354,6 +2367,7 @@
             }
 
             grid.innerHTML += '<div class="' + cls + '"' + clickAttr + '>' +
+                transferWindowIconHtml +
                 '<div class="cal-day-top"><span class="cal-day-num">' + day + '</span>' + venueIconHtml + '</div>' +
                 '<div class="cal-day-bottom">' + compIconHtml + oppCrestHtml + '</div>' +
             '</div>';
@@ -2919,7 +2933,15 @@
     function handleSeasonImport(event) { var f = event.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function(e) { try { sanitizeLoadedGame(Object.assign({}, buildFullSavePayload(), JSON.parse(e.target.result))); saveGameToLocalStorage(); renderPhysicalCalendar(); renderCalendarScheduleTab(); renderMatchesHistory(); updateAllUI(); } catch (err) { alert("Erro: " + err.message); } }; r.readAsText(f); }
 
     function getUnplayedMatchForDate(dObj) { for (var i = 0; i < game.scheduledMatches.length; i++) { var m = game.scheduledMatches[i]; if (!m.played && isSameDay(parseAnyDateSafe(m.dateISO), dObj)) return m; } return null; }
-    function isTransferWindowOpen() { var m = parseAnyDateSafe(game.date).getMonth(); return game.windows.some(function(w) { return w.startMonth <= w.endMonth ? (m >= w.startMonth && m <= w.endMonth) : (m >= w.startMonth || m <= w.endMonth); }); }
+    function isMonthInTransferWindow(monthIndex) {
+        return game.windows.some(function(w) {
+            return w.startMonth <= w.endMonth
+                ? (monthIndex >= w.startMonth && monthIndex <= w.endMonth)
+                : (monthIndex >= w.startMonth || monthIndex <= w.endMonth);
+        });
+    }
+
+    function isTransferWindowOpen() { return isMonthInTransferWindow(parseAnyDateSafe(game.date).getMonth()); }
     function isPlayerSuspendedAnywhere(p) { return p.compStats && Object.keys(p.compStats).some(function(k) { return p.compStats[k] && p.compStats[k].suspendedMatches > 0; }); }
 
     function updateAllUI() {
