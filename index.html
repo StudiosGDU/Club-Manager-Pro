@@ -1004,6 +1004,11 @@
 
         <!-- ==================== ABA 10: CUSTOMIZAÇÃO ==================== -->
         <div id="section-custom" class="hidden">
+            <div class="nav-tabs" style="margin-bottom:15px;">
+                <button type="button" class="tab-btn active" id="custom-tab-settings" onclick="switchCustomTab('settings')">⚙️ Configurações</button>
+                <button type="button" class="tab-btn" id="custom-tab-associations" onclick="switchCustomTab('associations')">🔗 Associação de Tabelas</button>
+            </div>
+            <div id="custom-settings-panel">
             <div class="grid-main">
                 <div>
                     <div class="card" style="border-color:#38bdf8;">
@@ -1100,6 +1105,14 @@
                 <div>
                     <div class="card"><h3>🏆 Competições Cadastradas</h3><div id="competitions-list-container"></div></div>
                     <div class="card"><h3>🛡️ Clubes por Categoria</h3><div id="custom-clubs-by-category-container"></div></div>
+                </div>
+            </div>
+            </div>
+            <div id="custom-associations-panel" class="hidden">
+                <div class="card">
+                    <h3>🔗 Associar Tabelas às Competições</h3>
+                    <p style="color:var(--text-muted);font-size:0.85rem;">Vincule cada competição cadastrada a uma tabela importada ou sincronizada. O ID mostrado é o identificador da competição na fonte de dados.</p>
+                    <div id="competition-table-associations"></div>
                 </div>
             </div>
         </div>
@@ -1239,7 +1252,8 @@
         remoteTables: [],
         activeTableId: null,
         selectedKnockoutStage: "ALL",
-        lastPlayedCompName: null,
+        lastPlayedCompName: null, lastPlayedCompId: null,
+        competitionTableLinks: {},
         structure: { stadiumName: "Estádio São Januário", stadiumCapacity: 25000, stadiumMaint: 1.8, ctName: "CT Moacyr Barbosa", ctLevel: 3, ctMaint: 1.2, staff: [{ id: 901, name: "Comissão Técnica Base", role: "Técnico Principal", wage: 140 }] },
         sponsors: [],
         youthPlayers: [],
@@ -1485,6 +1499,7 @@
         saveGameToLocalStorage();
         renderMainMenuStandingsWidget();
         renderFullStandingsSection();
+        renderCompetitionTableAssociations();
         return true;
     }
 
@@ -1682,18 +1697,77 @@
         if (!Array.isArray(game.remoteTables) || game.remoteTables.length === 0) return null;
         var todayMatch = getUnplayedMatchForDate(game.date);
         if (todayMatch) {
-            var comp = game.competitions.find(function(c) { return c.id === todayMatch.compId; });
+            var comp = game.competitions.find(function(c) { return String(c.id) === String(todayMatch.compId); });
+            var todayTable = comp ? getTableLinkedToCompetition(comp) : null;
+            if (todayTable) return todayTable;
             if (comp) {
-                var byComp = game.remoteTables.find(function(t) { return t.name.toLowerCase() === comp.name.toLowerCase(); });
+                var byComp = game.remoteTables.find(function(t) { return String(t.name || "").toLowerCase() === comp.name.toLowerCase(); });
                 if (byComp) return byComp;
             }
         }
+        var lastComp = game.competitions.find(function(c) {
+            return (game.lastPlayedCompId !== null && String(c.id) === String(game.lastPlayedCompId)) ||
+                (game.lastPlayedCompName && String(c.name || "").toLowerCase() === game.lastPlayedCompName.toLowerCase());
+        });
+        var lastLinkedTable = lastComp ? getTableLinkedToCompetition(lastComp) : null;
+        if (lastLinkedTable) return lastLinkedTable;
         if (game.lastPlayedCompName) {
-            var byLast = game.remoteTables.find(function(t) { return t.name.toLowerCase() === game.lastPlayedCompName.toLowerCase(); });
+            var byLast = game.remoteTables.find(function(t) { return String(t.name || "").toLowerCase() === game.lastPlayedCompName.toLowerCase(); });
             if (byLast) return byLast;
         }
         return game.remoteTables.find(function(t) { return t.id === game.activeTableId; }) || game.remoteTables[0];
     }
+
+    function getTableLinkedToCompetition(comp) {
+        if (!comp || !game.competitionTableLinks) return null;
+        var tableId = game.competitionTableLinks[String(comp.id)];
+        return tableId === undefined || tableId === null || tableId === ""
+            ? null
+            : game.remoteTables.find(function(t) { return String(t.id) === String(tableId); }) || null;
+    }
+
+    function renderCompetitionTableAssociations() {
+        var box = document.getElementById('competition-table-associations');
+        if (!box) return;
+        if (!game.competitions.length) {
+            box.innerHTML = '<p style="color:var(--text-muted);">Cadastre uma competição para começar.</p>';
+            return;
+        }
+        box.innerHTML = game.competitions.map(function(comp) {
+            var linkedId = game.competitionTableLinks[String(comp.id)];
+            var options = '<option value="">Sem associação</option>';
+            if (linkedId && !game.remoteTables.some(function(t) { return String(t.id) === String(linkedId); })) {
+                options += '<option value="' + linkedId + '" selected>Tabela não carregada (ID: ' + linkedId + ')</option>';
+            }
+            options += game.remoteTables.map(function(table) {
+                var tableId = String(table.id);
+                return '<option value="' + tableId + '"' + (String(linkedId) === tableId ? ' selected' : '') + '>' +
+                    table.name + ' (ID: ' + tableId + ', ' + table.season + ')</option>';
+            }).join('');
+            return '<div class="lineup-card"><label for="table-link-' + comp.id + '"><strong>' + comp.name + '</strong> — ID interno: ' + comp.id + '</label>' +
+                '<select id="table-link-' + comp.id + '" data-comp-id="' + comp.id + '" onchange="setCompetitionTableLink(this.dataset.compId, this.value)">' + options + '</select></div>';
+        }).join('');
+        if (!game.remoteTables.length) {
+            box.innerHTML = '<p style="color:var(--text-muted);">Nenhuma tabela foi carregada. Importe um JSON ou sincronize a API; as competições e IDs serão listados aqui.</p>' + box.innerHTML;
+        }
+    }
+
+    window.setCompetitionTableLink = function(compId, tableId) {
+        var key = String(compId);
+        if (!tableId) delete game.competitionTableLinks[key];
+        else game.competitionTableLinks[key] = String(tableId);
+        saveGameToLocalStorage();
+        renderMainMenuStandingsWidget();
+    };
+
+    window.switchCustomTab = function(tabName) {
+        var associations = tabName === 'associations';
+        document.getElementById('custom-settings-panel').classList.toggle('hidden', associations);
+        document.getElementById('custom-associations-panel').classList.toggle('hidden', !associations);
+        document.getElementById('custom-tab-settings').classList.toggle('active', !associations);
+        document.getElementById('custom-tab-associations').classList.toggle('active', associations);
+        if (associations) renderCompetitionTableAssociations();
+    };
 
     function getZoneColorForPos(zones, posNum) {
         if (!Array.isArray(zones)) return "";
@@ -1712,6 +1786,13 @@
         }
 
         var html = '<div style="font-size:0.8rem;color:#93c5fd;margin-bottom:8px;"><strong>' + tbl.name + '</strong> (' + tbl.season + ')</div>';
+        var todayMatch = getUnplayedMatchForDate(game.date);
+        var todayComp = todayMatch ? game.competitions.find(function(c) { return String(c.id) === String(todayMatch.compId); }) : null;
+        var todayLinkedTable = todayComp ? getTableLinkedToCompetition(todayComp) : null;
+        var isTodayCompetitionTable = !!(todayMatch && todayComp && (
+            (todayLinkedTable && String(todayLinkedTable.id) === String(tbl.id)) ||
+            (!todayLinkedTable && String(todayComp.name || "").toLowerCase() === String(tbl.name || "").toLowerCase())
+        ));
 
         // Mata-mata no widget: apenas o confronto do usuário e com ida/agregado/volta quando houver dois jogos
         if (tbl.type === 'knockout' && tbl.knockout && Array.isArray(tbl.knockout.matches)) {
@@ -1724,9 +1805,24 @@
                 return;
             }
 
-            // Seleciona apenas a última fase que teve resultado nos jogos do time do usuário
+            // Em dia de jogo, antecipa a próxima fase disponível do mata-mata.
             var userWithResult = userMatches.filter(matchHasResult);
-            var sourceForStage = userWithResult.length > 0 ? userWithResult : userMatches;
+            var upcomingStage = null;
+            if (isTodayCompetitionTable) {
+                var latestPlayedRank = userWithResult.reduce(function(rank, m) {
+                    return Math.max(rank, getStageRank(normalizeKnockoutStageLabel(m.stage)));
+                }, 0);
+                var upcomingMatches = userMatches.filter(function(m) {
+                    return !matchHasResult(m) && getStageRank(normalizeKnockoutStageLabel(m.stage)) > latestPlayedRank;
+                });
+                upcomingMatches.sort(function(a, b) {
+                    return getStageRank(normalizeKnockoutStageLabel(a.stage)) - getStageRank(normalizeKnockoutStageLabel(b.stage));
+                });
+                if (upcomingMatches.length) upcomingStage = normalizeKnockoutStageLabel(upcomingMatches[0].stage);
+            }
+            var sourceForStage = upcomingStage
+                ? userMatches.filter(function(m) { return normalizeKnockoutStageLabel(m.stage) === upcomingStage; })
+                : (userWithResult.length > 0 ? userWithResult : userMatches);
 
             var latestStage = null;
             var latestRank = -1;
@@ -1739,13 +1835,17 @@
                 }
             });
 
+            var showingUpcomingStage = !!upcomingStage;
+            if (showingUpcomingStage) latestStage = upcomingStage;
             var filteredUserMatches = userMatches.filter(function(m) {
                 return normalizeKnockoutStageLabel(m.stage) === latestStage;
             });
 
             html += '<div style="font-size:0.75rem;color:#c084fc;margin-bottom:6px;font-weight:bold;">⚔️ ' + latestStage + '</div>';
 
-            var groupedItems = buildKnockoutItemsGrouped(filteredUserMatches);
+            var groupedItems = showingUpcomingStage
+                ? filteredUserMatches.filter(function(m) { return !matchHasResult(m); }).map(function(m) { return { isPaired: false, stage: latestStage, match: m }; })
+                : buildKnockoutItemsGrouped(filteredUserMatches);
             html += groupedItems.map(function(item) {
                 if (item.isPaired) {
                     var hVis = resolveClubVisual(item.homeKey, item.homeKey);
@@ -1764,8 +1864,8 @@
                 var m = item.match;
                 var homeVis = resolveClubVisual(m.home, m.home), awayVis = resolveClubVisual(m.away, m.away);
                 return '<div class="ko-stacked-card">' +
-                    '<div class="ko-team-line"><div style="display:flex;align-items:center;gap:8px;"><span class="crest-box" style="width:24px;height:24px;font-size:0.6rem;">' + renderCrestHtml(homeVis.crest, homeVis.name.slice(0, 3).toUpperCase()) + '</span><strong>' + homeVis.name + '</strong></div><strong>' + (m.home_score ?? '-') + '</strong></div>' +
-                    '<div class="ko-team-line"><div style="display:flex;align-items:center;gap:8px;"><span class="crest-box" style="width:24px;height:24px;font-size:0.6rem;">' + renderCrestHtml(awayVis.crest, awayVis.name.slice(0, 3).toUpperCase()) + '</span><strong>' + awayVis.name + '</strong></div><strong>' + (m.away_score ?? '-') + '</strong></div>' +
+                    '<div class="ko-team-line"><div style="display:flex;align-items:center;gap:8px;"><span class="crest-box" style="width:24px;height:24px;font-size:0.6rem;">' + renderCrestHtml(homeVis.crest, homeVis.name.slice(0, 3).toUpperCase()) + '</span><strong>' + homeVis.name + '</strong></div><strong>' + (showingUpcomingStage ? '-' : (m.home_score ?? '-')) + '</strong></div>' +
+                    '<div class="ko-team-line"><div style="display:flex;align-items:center;gap:8px;"><span class="crest-box" style="width:24px;height:24px;font-size:0.6rem;">' + renderCrestHtml(awayVis.crest, awayVis.name.slice(0, 3).toUpperCase()) + '</span><strong>' + awayVis.name + '</strong></div><strong>' + (showingUpcomingStage ? '-' : (m.away_score ?? '-')) + '</strong></div>' +
                 '</div>';
             }).join('');
             box.innerHTML = html;
@@ -1937,7 +2037,7 @@
         else if (tabName === 'contracts') renderContractsTab();
         else if (tabName === 'structure') renderStructureTab();
         else if (tabName === 'trophies') renderTrophiesTab();
-        else if (tabName === 'custom') { renderApiConfigInputs(); renderCompetitionsList(); renderCustomClubsCustomizationTab(); }
+        else if (tabName === 'custom') { renderApiConfigInputs(); renderCompetitionsList(); renderCustomClubsCustomizationTab(); renderCompetitionTableAssociations(); }
     };
 
     function buildFullSavePayload() {
@@ -1946,6 +2046,7 @@
             budget: game.budget, seasonYear: game.seasonYear, dateISO: game.date.toISOString(),
             windows: game.windows, fifaPeriods: game.fifaPeriods,
             apiConfig: game.apiConfig, remoteTables: game.remoteTables, activeTableId: game.activeTableId, lastPlayedCompName: game.lastPlayedCompName,
+            lastPlayedCompId: game.lastPlayedCompId, competitionTableLinks: game.competitionTableLinks,
             structure: game.structure, trophies: game.trophies, competitions: game.competitions,
             clubCategories: game.clubCategories, customClubs: game.customClubs,
             sponsors: game.sponsors, youthPlayers: game.youthPlayers, youthView: game.youthView,
@@ -1982,6 +2083,10 @@
         game.remoteTables = Array.isArray(loaded.remoteTables) ? loaded.remoteTables : [];
         game.activeTableId = loaded.activeTableId || (game.remoteTables[0] ? game.remoteTables[0].id : null);
         game.lastPlayedCompName = loaded.lastPlayedCompName || null;
+        game.lastPlayedCompId = loaded.lastPlayedCompId !== undefined ? loaded.lastPlayedCompId : null;
+        game.competitionTableLinks = loaded.competitionTableLinks && typeof loaded.competitionTableLinks === "object" && !Array.isArray(loaded.competitionTableLinks)
+            ? loaded.competitionTableLinks
+            : {};
         game.offers = Array.isArray(loaded.offers) ? loaded.offers : []; game.feedLogs = Array.isArray(loaded.feedLogs) ? loaded.feedLogs : [];
         game.lineups = Array.isArray(loaded.lineups) ? loaded.lineups : []; game.matchesHistory = Array.isArray(loaded.matchesHistory) ? loaded.matchesHistory : [];
         game.competitions = (Array.isArray(loaded.competitions) ? loaded.competitions : []).map(function(c) {
@@ -2095,6 +2200,7 @@
             { id: 17, name: "Pablo Vegetti", kitNumber: 99, pos: "ATA", age: 35, ovr: 79, staminaAttr: 73, fitness: 100, value: 2.5, releaseClause: 12.0, contractYears: 2, wage: 170, agentProfile: "Liberal", happiness: 5, hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {} }
         ];
         game.nextId = 2000; game.feedLogs = []; game.lineups = []; game.matchesHistory = []; game.trophies = []; game.fifaPeriods = []; game.remoteTables = [];
+        game.lastPlayedCompName = null; game.lastPlayedCompId = null; game.competitionTableLinks = {};
         createDefaultCompetitions(); createDefaultCategoriesAndClubs(); createDefaultLineupFromSquad();
 
         game.scheduledMatches = [
@@ -2339,7 +2445,7 @@
         }).join('');
     }
 
-    window.deleteCompetition = function(id) { if (game.competitions.length <= 1) return alert("Mantenha pelo menos 1 competição."); if (game.editingCompetitionId === id) cancelEditCompetition(); game.competitions = game.competitions.filter(function(c) { return c.id !== id; }); saveGameToLocalStorage(); renderCompetitionsList(); };
+    window.deleteCompetition = function(id) { if (game.competitions.length <= 1) return alert("Mantenha pelo menos 1 competição."); if (game.editingCompetitionId === id) cancelEditCompetition(); game.competitions = game.competitions.filter(function(c) { return c.id !== id; }); delete game.competitionTableLinks[String(id)]; saveGameToLocalStorage(); renderCompetitionsList(); renderCompetitionTableAssociations(); };
 
     function createClubCategory() { var n = document.getElementById('new-category-name').value.trim(); if (!n) return alert("Digite o nome."); game.clubCategories.push({ id: game.nextId++, name: n }); document.getElementById('new-category-name').value = ''; saveGameToLocalStorage(); renderCustomClubsCustomizationTab(); }
     function addDraftClubPlayer() { var pN = document.getElementById('club-player-name').value.trim(), pP = document.getElementById('club-player-pos').value, pO = Math.max(40, Math.min(99, parseInt(document.getElementById('club-player-ovr').value, 10) || 75)); if (!pN) return alert("Digite o nome."); game.draftClubPlayers.push({ name: pN, pos: pP, ovr: pO }); document.getElementById('club-player-name').value = ''; renderDraftClubPlayers(); }
@@ -2459,7 +2565,6 @@
         if (!lin || !comp) return alert("Selecione Competição e Escalação.");
 
         var opp = document.getElementById('match-opp').value.trim() || "Adversário", venue = document.getElementById('match-venue-select').value || 'home', myS = parseNum(document.getElementById('match-my-score').value, 0), oppS = parseNum(document.getElementById('match-opp-score').value, 0);
-        game.lastPlayedCompName = comp.name;
 
         var sm = game.activeScheduledMatchId ? game.scheduledMatches.find(function(m) { return m.id === game.activeScheduledMatchId; }) : getUnplayedMatchForDate(game.date);
         if (!sm) {
@@ -2467,6 +2572,8 @@
             if (!confirmIfFifaDate(game.date, "registrar uma partida contra " + opp)) return;
         }
 
+        game.lastPlayedCompName = comp.name;
+        game.lastPlayedCompId = comp.id;
         if (sm) { sm.played = true; sm.scoreText = game.clubName + " " + myS + " x " + oppS + " " + opp; game.activeScheduledMatchId = null; document.getElementById('scheduled-match-active-indicator').classList.add('hidden'); }
         else { var oppVis = findOpponentVisualByName(opp); game.scheduledMatches.push({ id: game.nextId++, dateISO: parseAnyDateSafe(game.date).toISOString(), venue: venue, opponent: opp, opponentColor: oppVis.color, opponentCrest: oppVis.crest, compId: comp.id, played: true, scoreText: game.clubName + " " + myS + " x " + oppS + " " + opp }); }
 
