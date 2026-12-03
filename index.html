@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google" content="notranslate">
-    <title>ClubManager Pro V10.0 - Estrutura, Patrocínios & Categorias de Base</title>
+    <title>ClubManager Pro V11.0 - Metas, Histórico e Confiança</title>
     <style>
         :root {
             --bg-dark: #0f172a;
@@ -407,6 +407,26 @@
         .divider { height: 1px; background: #334155; margin: 18px 0; }
         .alert-box { background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fca5a5; padding: 10px; border-radius: 6px; font-size: 0.83rem; margin-bottom: 10px; }
         .fixture-row { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.85rem; }
+        .board-trust { min-width: 220px; }
+        .board-trust-track { height: 12px; background: #334155; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+        .board-trust-fill { height: 100%; transition: width 0.25s; }
+        .mini-calendar { display: grid; grid-template-columns: repeat(5, minmax(120px, 1fr)); gap: 8px; cursor: pointer; }
+        .mini-calendar-day { min-height: 100px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 9px; display: flex; flex-direction: column; gap: 6px; }
+        .mini-calendar-day.today { border-color: #38bdf8; box-shadow: inset 0 0 0 1px #38bdf8; }
+        .mini-calendar-day.match { border-color: #f59e0b; }
+        .mini-calendar-event { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; }
+        .mini-calendar-event img, .mini-calendar-event .crest-box { width: 25px; height: 25px; font-size: 0.52rem; }
+        .mail-layout { display: grid; grid-template-columns: minmax(250px, 0.8fr) minmax(300px, 1.4fr); gap: 14px; }
+        .mail-list { max-height: 600px; overflow-y: auto; }
+        .mail-row { background: #0f172a; border: 1px solid #334155; border-radius: 7px; padding: 10px; margin-bottom: 7px; cursor: pointer; }
+        .mail-row.selected { border-color: var(--blue); background: rgba(59,130,246,0.12); }
+        .mail-content { min-height: 280px; white-space: pre-wrap; line-height: 1.65; }
+        .objective-card { background: #0f172a; border: 1px solid #334155; border-left: 4px solid var(--accent); border-radius: 7px; padding: 12px; margin-bottom: 9px; }
+        @media (max-width: 760px) {
+            .mini-calendar { grid-template-columns: 1fr; }
+            .mini-calendar-day { min-height: auto; }
+            .mail-layout { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
@@ -431,8 +451,9 @@
 
     <!-- TELA INICIAL -->
     <div id="setup-club-screen" class="card" style="max-width: 560px; margin: 40px auto;">
-        <h2>🏟️ ClubManager Pro V10.0</h2>
-        <p style="color: var(--text-muted); font-size: 0.88rem;">Mata-mata ida e volta agrupado com agregado, widget focado no seu clube, calendário completo e sincronização em tempo real.</p>
+        <h2>🏟️ ClubManager Pro V11.0</h2>
+        <p style="color: var(--text-muted); font-size: 0.88rem;">Metas sazonais, confiança da diretoria, histórico do treinador, calendário móvel e caixa de notícias.</p>
+        <div id="setup-career-notice" class="alert-box hidden"></div>
         
         <div id="continue-save-box" class="hidden" style="margin-bottom: 15px; background: rgba(16, 185, 129, 0.1); border: 1px solid var(--accent); padding: 12px; border-radius: 8px;">
             <p style="margin: 0 0 8px 0; font-size: 0.9rem; color: #34d399;"><strong>Save automático encontrado no navegador!</strong></p>
@@ -448,6 +469,12 @@
             <div><label>Cor Principal do Clube</label><input type="color" id="init-club-color" value="#111827"></div>
             <div><label>URL do Escudo (Opcional)</label><input type="text" id="init-club-crest" placeholder="https://..."></div>
         </div>
+        <div class="grid-2">
+            <div><label>Nome do Treinador</label><input type="text" id="init-manager-name" value="Treinador"></div>
+            <div><label>Estrelas do Clube (1-5)</label><select id="init-club-stars"><option value="1">⭐ 1 estrela</option><option value="2">⭐⭐ 2 estrelas</option><option value="3" selected>⭐⭐⭐ 3 estrelas</option><option value="4">⭐⭐⭐⭐ 4 estrelas</option><option value="5">⭐⭐⭐⭐⭐ 5 estrelas</option></select></div>
+        </div>
+        <label>Rigorosidade da Diretoria</label>
+        <select id="init-board-strictness"><option value="confiante">Confiante</option><option value="normal" selected>Normal</option><option value="rigorosa">Rigorosa</option></select>
         
         <button type="button" class="btn-full" id="btn-create-club">Iniciar Nova Carreira</button>
 
@@ -470,7 +497,8 @@
                     Elenco: <strong id="ui-squad-count">0</strong> | 
                     DM: <strong id="ui-dm-count" style="color: #f87171;">0</strong> | 
                     Suspensos: <strong id="ui-susp-count" style="color: #fbbf24;">0</strong> |
-                    Ano: <strong id="ui-season-year">2026</strong>
+                    Ano: <strong id="ui-season-year">2026</strong> |
+                    Estrelas: <strong id="ui-club-stars">3</strong>
                 </div>
             </div>
 
@@ -482,11 +510,10 @@
                         <span id="ui-day-match-badge" class="window-badge day-status-free">Sem Jogo Hoje</span>
                     </div>
                 </div>
-                <button type="button" class="btn-blue" id="btn-next-day">+1 Dia</button>
-                <button type="button" class="btn-purple" id="btn-sim-random">🎲 Simular Dias</button>
-                <button type="button" class="btn-warning" id="btn-open-season-modal">🏆 Fim de Temporada</button>
-                <button type="button" class="btn-dark" id="btn-export-save">💾 Baixar JSON</button>
-                <button type="button" class="btn-dark" id="btn-import-top">📂 Carregar JSON</button>
+                <div class="board-trust">
+                    <strong>Confiança da Diretoria <span id="ui-board-trust-value">100%</span></strong>
+                    <div class="board-trust-track"><div id="ui-board-trust-bar" class="board-trust-fill"></div></div>
+                </div>
             </div>
         </div>
 
@@ -519,6 +546,20 @@
             </div>
         </div>
 
+        <div class="card" style="padding:14px;" aria-label="Calendário dos próximos cinco dias">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                <div><h3 style="margin:0;">📅 Próximos cinco dias</h3><span style="font-size:0.78rem;color:var(--text-muted);">Clique no calendário para avançar um dia.</span></div>
+                <span id="mini-calendar-hint" style="font-size:0.8rem;color:var(--text-muted);"></span>
+            </div>
+            <div id="mini-calendar-widget" class="mini-calendar" role="button" tabindex="0" title="Avançar um dia"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                <button type="button" class="btn-purple" id="btn-sim-random">🎲 Simular Dias</button>
+                <button type="button" class="btn-warning" id="btn-open-season-modal">🏆 Fim de Temporada</button>
+                <button type="button" class="btn-dark" id="btn-export-save">💾 Baixar JSON</button>
+                <button type="button" class="btn-dark" id="btn-import-top">📂 Carregar JSON</button>
+            </div>
+        </div>
+
         <div class="nav-tabs">
             <button type="button" class="tab-btn active" onclick="switchTab('club')" id="tab-btn-club">🏟️ Clube & Elenco</button>
             <button type="button" class="tab-btn" onclick="switchTab('standings')" id="tab-btn-standings">📊 Tabela</button>
@@ -529,6 +570,10 @@
             <button type="button" class="tab-btn" onclick="switchTab('contracts')" id="tab-btn-contracts">📝 Contratos</button>
             <button type="button" class="tab-btn" onclick="switchTab('structure')" id="tab-btn-structure">🏛️ Estrutura</button>
             <button type="button" class="tab-btn" onclick="switchTab('trophies')" id="tab-btn-trophies">🏅 Troféus</button>
+            <button type="button" class="tab-btn" onclick="switchTab('objectives')" id="tab-btn-objectives">🎯 Metas</button>
+            <button type="button" class="tab-btn" onclick="switchTab('history')" id="tab-btn-history">📚 Histórico</button>
+            <button type="button" class="tab-btn" onclick="switchTab('news')" id="tab-btn-news">✉️ Notícias</button>
+            <button type="button" class="tab-btn" onclick="switchTab('transfers')" id="tab-btn-transfers">🔁 Transferências</button>
             <button type="button" class="tab-btn" onclick="switchTab('custom')" id="tab-btn-custom">⚙️ Customização</button>
         </div>
 
@@ -586,7 +631,10 @@
                 </div>
 
                 <div>
-                    <div class="card"><h3>📩 Propostas & Multas Acionadas</h3><div id="offers-container"></div></div>
+                    <div class="card">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><h3 style="margin:0;">✉️ Caixa de entrada</h3><button type="button" class="btn-dark" onclick="switchTab('news')">Ver todas</button></div>
+                        <div id="mail-widget-container" style="margin-top:10px;"></div>
+                    </div>
 
                     <div class="card">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
@@ -1003,7 +1051,37 @@
             </div>
         </div>
 
-        <!-- ==================== ABA 10: CUSTOMIZAÇÃO ==================== -->
+        <div id="section-objectives" class="hidden">
+            <div class="card">
+                <h3>🎯 Metas da temporada <span id="ui-objectives-season"></span></h3>
+                <p style="color:var(--text-muted);font-size:0.85rem;">Uma meta por categoria, sorteada conforme as estrelas do clube. A pontuação de cada meta concluída é somada no encerramento da temporada.</p>
+                <div id="objectives-container"></div>
+                <div id="objectives-score-summary" style="font-weight:bold;margin-top:12px;"></div>
+            </div>
+        </div>
+
+        <div id="section-history" class="hidden">
+            <div class="card">
+                <h3>📚 Histórico do treinador</h3>
+                <div id="career-history-container"></div>
+            </div>
+        </div>
+
+        <div id="section-news" class="hidden">
+            <div class="card">
+                <h3>✉️ Notícias e mensagens</h3>
+                <div class="mail-layout">
+                    <div id="mail-list-container" class="mail-list"></div>
+                    <div id="mail-detail-container" class="lineup-card mail-content">Selecione uma mensagem para ler.</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="section-transfers" class="hidden">
+            <div class="card"><h3>🔁 Transferências — propostas recebidas</h3><div id="offers-container"></div></div>
+        </div>
+
+        <!-- ==================== ABA 14: CUSTOMIZAÇÃO ==================== -->
         <div id="section-custom" class="hidden">
             <div class="nav-tabs" style="margin-bottom:15px;">
                 <button type="button" class="tab-btn active" id="custom-tab-settings" onclick="switchCustomTab('settings')">⚙️ Configurações</button>
@@ -1202,6 +1280,8 @@
                     <button type="button" class="btn-danger" id="btn-reject-sale" style="width: 45%;">❌ Recusar Oferta</button>
                 </div>
             </div>
+                <div id="sale-response-status" class="alert-box hidden" style="margin-top:10px;"></div>
+                <button type="button" class="btn-dark btn-full hidden" id="btn-close-pending-sale-modal" style="margin-bottom:12px;">Fechar e continuar avançando os dias</button>
             <div id="clause-triggered-box" class="hidden" style="background: rgba(245, 158, 11, 0.15); border: 2px solid var(--warning); padding: 14px; border-radius: 8px; margin-bottom: 15px;">
                 <div style="font-size: 0.95rem; margin-bottom: 10px; color: #fde047;" id="clause-triggered-text"></div>
                 <div class="grid-2">
@@ -1255,6 +1335,10 @@
     var game = {
         clubName: "Meu Clube", clubColor: "#111827", clubCrest: "", budget: 15.0,
         date: createSafeLocalDate(2026, 0, 1), viewMonth: 0, viewYear: 2026, seasonYear: 2026,
+        managerName: "Treinador", clubStars: 3, boardStrictness: "normal", boardConfidence: 100,
+        careerHistory: [], objectives: [], seasonBudgetBaseline: 15, purchasesThisSeason: 0,
+        seasonWins: 0, seasonLosses: 0, seasonPoints: 0, emails: [], selectedEmailId: null,
+        pendingSaleAction: null, awaitingNewClub: false,
         windows: [{ startMonth: 0, endMonth: 1 }, { startMonth: 6, endMonth: 7 }],
         fifaPeriods: [],
         apiConfig: { url: "", token: "", lastSync: null },
@@ -1305,8 +1389,147 @@
 
     function parseNum(val, fallback) { var n = parseFloat(String(val).replace(',', '.')); return isNaN(n) ? fallback : n; }
     function formatDateObj(dObj) { var n = parseAnyDateSafe(dObj); return String(n.getDate()).padStart(2, '0') + " " + MONTHS_PT[n.getMonth()] + " " + n.getFullYear(); }
+    function formatDateNumeric(dObj) { var n = parseAnyDateSafe(dObj); return String(n.getDate()).padStart(2, '0') + "/" + String(n.getMonth() + 1).padStart(2, '0') + "/" + n.getFullYear(); }
     function isSameDay(d1, d2) { return toDateKey(d1) === toDateKey(d2); }
     function getHappinessInfo(lvl) { var idx = parseInt(lvl, 10); if (isNaN(idx) || idx < 0) idx = 0; if (idx > 5) idx = 5; return HAPPINESS_LEVELS[idx]; }
+    function escapeHtml(value) { return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+
+    var OBJECTIVE_CATEGORIES = [
+        { id: "titles", label: "Títulos", weight: 70, metric: "trophies", nouns: ["troféus", "conquistas", "taças", "títulos", "competições", "campeonatos", "troféus oficiais", "taças oficiais", "conquistas oficiais", "títulos na temporada"] },
+        { id: "economy", label: "Economia", weight: 20, metric: "budget", nouns: ["€ de saldo", "€ de saldo", "€ de saldo", "€ de saldo", "€ de saldo", "€ de saldo", "€ de saldo", "€ de saldo", "€ de saldo", "€ de saldo"] },
+        { id: "table", label: "Tabela", weight: 25, metric: "points", nouns: ["pontos", "pontos", "pontos", "pontos", "pontos", "pontos", "pontos", "pontos", "pontos", "pontos"] },
+        { id: "vacancies", label: "Vagas", weight: 15, metric: "position", nouns: ["vaga", "vaga", "vaga", "vaga", "vaga", "vaga", "vaga", "vaga", "vaga", "vaga"] },
+        { id: "purchases", label: "Compras de jogadores", weight: 5, metric: "purchases", nouns: ["contratações", "contratações", "contratações", "contratações", "contratações", "contratações", "contratações", "contratações", "contratações", "contratações"] }
+    ];
+    var OBJECTIVE_TARGETS = {
+        titles: [[1,1,1,1,1],[1,1,1,2,2],[1,1,2,2,2],[1,2,2,2,3],[1,2,2,3,3],[1,2,3,3,3],[2,2,3,3,4],[2,3,3,4,4],[2,3,4,4,5],[3,4,4,5,6]],
+        economy: [[1,1,2,3,4],[2,2,3,4,5],[3,3,4,5,6],[4,4,5,6,8],[5,5,6,8,10],[6,6,8,10,12],[7,8,10,12,15],[8,10,12,15,18],[10,12,15,18,22],[12,15,18,22,25]],
+        table: [[6,8,10,12,15],[8,10,12,15,18],[10,12,15,18,21],[12,15,18,21,24],[15,18,21,24,27],[18,21,24,27,30],[21,24,27,30,33],[24,27,30,33,36],[27,30,33,36,39],[30,33,36,39,42]],
+        vacancies: [[16,14,12,10,8],[15,13,11,9,7],[14,12,10,8,6],[13,11,9,7,5],[12,10,8,6,4],[11,9,7,5,4],[10,8,6,4,3],[9,7,5,3,2],[8,6,4,2,2],[7,5,3,2,1]],
+        purchases: [[1,1,1,1,1],[1,1,1,2,2],[1,1,2,2,2],[1,2,2,2,3],[1,2,2,3,3],[2,2,3,3,3],[2,3,3,3,4],[2,3,3,4,4],[3,3,4,4,5],[3,4,4,5,6]]
+    };
+
+    function createSeasonObjectives() {
+        var stars = Math.max(1, Math.min(5, parseInt(game.clubStars, 10) || 3));
+        game.objectives = OBJECTIVE_CATEGORIES.map(function(category) {
+            var templateIndex = Math.floor(Math.random() * 10);
+            var target = OBJECTIVE_TARGETS[category.id][templateIndex][stars - 1];
+            var description = category.id === "titles" ? "Conquiste pelo menos " + target + " " + category.nouns[templateIndex] + " nesta temporada."
+                : category.id === "economy" ? "Termine a temporada com pelo menos € " + target + "M a mais que o saldo inicial."
+                : category.id === "table" ? "Some pelo menos " + target + " pontos nos jogos registrados da temporada."
+                : category.id === "vacancies" ? "Termine a liga entre os " + target + " primeiros colocados para garantir a vaga."
+                : "Cadastre pelo menos " + target + " " + category.nouns[templateIndex] + " no elenco durante a temporada.";
+            return { id: category.id, label: category.label, weight: category.weight, metric: category.metric, target: target, templateIndex: templateIndex, description: description, seasonYear: game.seasonYear };
+        });
+    }
+
+    function getObjectiveProgress(objective) {
+        if (objective.metric === "trophies") return game.trophies.filter(function(t) { return Number(t.season) === Number(objective.seasonYear); }).length;
+        if (objective.metric === "budget") return Math.max(0, Math.round((game.budget - game.seasonBudgetBaseline) * 10) / 10);
+        if (objective.metric === "points") return game.seasonPoints || 0;
+        if (objective.metric === "purchases") return game.purchasesThisSeason || 0;
+        if (objective.metric === "position") {
+            var table = pickRelevantTableForContext();
+            if (!table || table.type === "knockout") return null;
+            var rows = Array.isArray(table.standings) ? table.standings : [];
+            if (!rows.length && Array.isArray(table.groups)) {
+                rows = table.groups.reduce(function(all, group) { return all.concat(Array.isArray(group.standings) ? group.standings : []); }, []);
+            }
+            var rowIndex = rows.findIndex(function(item) { return resolveClubVisual(item.club_id, item.name).isUser; });
+            return rowIndex < 0 ? null : (Number(rows[rowIndex].position) || rowIndex + 1);
+        }
+        return 0;
+    }
+
+    function isObjectiveComplete(objective) {
+        var progress = getObjectiveProgress(objective);
+        if (progress === null) return false;
+        return objective.metric === "position" ? progress <= objective.target : progress >= objective.target;
+    }
+
+    function getObjectiveScore() {
+        return game.objectives.reduce(function(total, objective) { return total + (isObjectiveComplete(objective) ? objective.weight : 0); }, 0);
+    }
+
+    function renderObjectives() {
+        var box = document.getElementById("objectives-container");
+        if (!box) return;
+        document.getElementById("ui-objectives-season").innerText = game.seasonYear;
+        box.innerHTML = game.objectives.length ? game.objectives.map(function(objective) {
+            var progress = getObjectiveProgress(objective), complete = isObjectiveComplete(objective);
+            var shown = objective.metric === "position" ? (progress === null ? "Sem classificação" : progress + "º lugar") : (progress === null ? "—" : progress);
+            return '<div class="objective-card" style="border-left-color:' + (complete ? "#10b981" : "#f59e0b") + '"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>' + escapeHtml(objective.label) + '</strong><strong>' + objective.weight + ' pts ' + (complete ? "✅" : "⏳") + '</strong></div><div style="margin-top:5px;">' + escapeHtml(objective.description) + '</div><div style="font-size:0.78rem;color:var(--text-muted);margin-top:5px;">Progresso: ' + escapeHtml(shown) + (objective.metric !== "position" ? " / " + objective.target : " (meta: até " + objective.target + "º)") + '</div></div>';
+        }).join("") : '<p style="color:var(--text-muted);">As metas da temporada serão sorteadas ao iniciar a carreira.</p>';
+        document.getElementById("objectives-score-summary").innerText = "Pontuação atual: " + getObjectiveScore() + " pontos";
+    }
+
+    function renderCareerHistory() {
+        var box = document.getElementById("career-history-container");
+        if (!box) return;
+        box.innerHTML = game.careerHistory.length ? game.careerHistory.slice().reverse().map(function(item) {
+            return '<div class="fixture-row"><div style="display:flex;align-items:center;gap:10px;"><span class="crest-box">' + renderCrestHtml(item.crest || "", escapeHtml((item.clubName || "CLB").slice(0, 3).toUpperCase())) + '</span><div><strong>' + escapeHtml(item.clubName) + '</strong><div style="font-size:0.8rem;color:var(--text-muted);">Temporada ' + escapeHtml(item.year) + '</div></div></div><span>' + (item.dismissed ? "Demissão" : "Temporada concluída") + '</span></div>';
+        }).join("") : '<p style="color:var(--text-muted);">O histórico será registrado ao fim de cada temporada.</p>';
+    }
+
+    function getManagerEmail() { return normalizeClubKey(game.managerName).replace(/_/g, "") + "@gmail.com"; }
+    function getDepartmentEmail() { return normalizeClubKey(game.clubName).replace(/_/g, "") + "dm@gmail.com"; }
+    function addEmail(from, fromEmail, subject, body) {
+        var dateText = formatDateNumeric(game.date);
+        var content = "Data: " + dateText + "\nDe: " + fromEmail + "\nPara: " + getManagerEmail() + "\n\n" + body;
+        game.emails.unshift({ id: game.nextId++, dateISO: parseAnyDateSafe(game.date).toISOString(), from: from, fromEmail: fromEmail, subject: subject, content: content, preview: body });
+        if (game.emails.length > 300) game.emails.length = 300;
+        renderNewsInbox();
+    }
+
+    function addMedicalEmail(subject, body) { addEmail("Departamento Médico", getDepartmentEmail(), subject, body); }
+
+    function selectEmail(id) {
+        game.selectedEmailId = id;
+        var email = game.emails.find(function(item) { return item.id === id; });
+        var detail = document.getElementById("mail-detail-container");
+        if (detail) detail.textContent = email ? email.content : "Selecione uma mensagem para ler.";
+        renderNewsInbox();
+    }
+
+    function renderNewsInbox() {
+        var all = Array.isArray(game.emails) ? game.emails.slice().sort(function(a, b) { return parseAnyDateSafe(b.dateISO) - parseAnyDateSafe(a.dateISO) || b.id - a.id; }) : [];
+        var list = document.getElementById("mail-list-container"), widget = document.getElementById("mail-widget-container");
+        var rowsHtml = function(items, limit) {
+            var visible = typeof limit === "number" ? items.slice(0, limit) : items;
+            return visible.length ? visible.map(function(item) {
+                return '<div class="mail-row' + (item.id === game.selectedEmailId ? " selected" : "") + '" onclick="selectEmail(' + item.id + ')"><div style="display:flex;justify-content:space-between;gap:6px;"><strong>' + escapeHtml(item.from) + '</strong><small>' + escapeHtml(formatDateNumeric(item.dateISO)) + '</small></div><div style="font-weight:bold;margin-top:3px;">' + escapeHtml(item.subject) + '</div><div style="font-size:0.78rem;color:var(--text-muted);">' + escapeHtml(item.preview) + '</div></div>';
+            }).join("") : '<p style="color:var(--text-muted);font-size:0.85rem;">Nenhuma mensagem recebida.</p>';
+        };
+        if (list) list.innerHTML = rowsHtml(all);
+        if (widget) widget.innerHTML = rowsHtml(all, 5);
+        if (game.selectedEmailId && document.getElementById("mail-detail-container")) {
+            var selected = game.emails.find(function(item) { return item.id === game.selectedEmailId; });
+            if (selected) document.getElementById("mail-detail-container").textContent = selected.content;
+        }
+    }
+
+    function renderMiniCalendar() {
+        var box = document.getElementById("mini-calendar-widget");
+        if (!box) return;
+        var today = parseAnyDateSafe(game.date), html = "";
+        for (var offset = 0; offset < 5; offset++) {
+            var day = createSafeLocalDate(today.getFullYear(), today.getMonth(), today.getDate() + offset);
+            var match = game.scheduledMatches.find(function(item) { return isSameDay(parseAnyDateSafe(item.dateISO), day); });
+            var windowHtml = isMonthInTransferWindow(day.getMonth()) ? '<img src="' + TRANSFER_WINDOW_ICON_SRC + '" alt="Janela de transferência" title="Janela de transferência" style="width:20px;height:20px;">' : "";
+            var eventHtml = "";
+            if (match) {
+                var competition = game.competitions.find(function(c) { return String(c.id) === String(match.compId); });
+                var opponentVisual = findOpponentVisualByName(match.opponent);
+                eventHtml = '<div class="mini-calendar-event"><span>' + (match.venue === "away" ? "✈️ Visitante" : "🏠 Mandante") + '</span><span class="crest-box">' + renderCrestHtml(match.opponentCrest || opponentVisual.crest, escapeHtml((match.opponent || "ADV").slice(0, 3).toUpperCase())) + '</span></div>' +
+                    '<div class="mini-calendar-event"><span class="cal-comp-icon" style="width:24px;height:24px;">' + renderCrestHtml(competition ? competition.logo : "", escapeHtml((competition ? competition.name : "CMP").slice(0, 3).toUpperCase())) + '</span><span>' + escapeHtml(competition ? competition.name : "Jogo") + '</span></div>' +
+                    (match.played ? '<div style="font-size:0.72rem;color:#34d399;">' + escapeHtml(match.scoreText) + '</div>' : "");
+            } else if (!windowHtml) eventHtml = '<span style="font-size:0.78rem;color:var(--text-muted);">Sem jogo</span>';
+            html += '<div class="mini-calendar-day' + (offset === 0 ? " today" : "") + (match ? " match" : "") + '"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>' + (offset === 0 ? "HOJE" : ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][day.getDay()]) + '</strong>' + windowHtml + '</div><span style="font-size:0.82rem;">' + formatDateObj(day) + '</span>' + eventHtml + '</div>';
+        }
+        box.innerHTML = html;
+        var hint = document.getElementById("mini-calendar-hint");
+        if (hint) hint.innerText = "Data atual: " + formatDateNumeric(today);
+    }
 
     function renderCrestHtml(crestUrl, fallbackText) {
         if (crestUrl && crestUrl.trim().length > 4) return '<img src="' + crestUrl.trim() + '" alt="Escudo" onerror="this.style.display=\'none\';this.parentNode.innerText=\'' + fallbackText + '\';">';
@@ -2030,7 +2253,7 @@
 
     // ================= NAVEGAÇÃO & SAVE =================
     window.switchTab = function(tabName) {
-        ['club', 'standings', 'calendar', 'lineups', 'matches', 'medical', 'contracts', 'structure', 'trophies', 'custom'].forEach(function(t) {
+        ['club', 'standings', 'calendar', 'lineups', 'matches', 'medical', 'contracts', 'structure', 'trophies', 'objectives', 'history', 'news', 'transfers', 'custom'].forEach(function(t) {
             document.getElementById('section-' + t).classList.add('hidden');
             document.getElementById('tab-btn-' + t).classList.remove('active');
         });
@@ -2046,12 +2269,21 @@
         else if (tabName === 'contracts') renderContractsTab();
         else if (tabName === 'structure') renderStructureTab();
         else if (tabName === 'trophies') renderTrophiesTab();
+        else if (tabName === 'objectives') renderObjectives();
+        else if (tabName === 'history') renderCareerHistory();
+        else if (tabName === 'news') renderNewsInbox();
+        else if (tabName === 'transfers') renderOffers();
         else if (tabName === 'custom') { renderApiConfigInputs(); renderCompetitionsList(); renderCustomClubsCustomizationTab(); renderCompetitionTableAssociations(); }
     };
 
     function buildFullSavePayload() {
         return {
-            version: 10.0, clubName: game.clubName, clubColor: game.clubColor, clubCrest: game.clubCrest,
+            version: 11.0, clubName: game.clubName, clubColor: game.clubColor, clubCrest: game.clubCrest,
+            managerName: game.managerName, clubStars: game.clubStars, boardStrictness: game.boardStrictness, boardConfidence: game.boardConfidence,
+            careerHistory: game.careerHistory, objectives: game.objectives, seasonBudgetBaseline: game.seasonBudgetBaseline,
+            purchasesThisSeason: game.purchasesThisSeason, seasonWins: game.seasonWins, seasonLosses: game.seasonLosses,
+            seasonPoints: game.seasonPoints, emails: game.emails, pendingSaleAction: game.pendingSaleAction,
+            awaitingNewClub: game.awaitingNewClub,
             budget: game.budget, seasonYear: game.seasonYear, dateISO: game.date.toISOString(),
             windows: game.windows, fifaPeriods: game.fifaPeriods,
             apiConfig: game.apiConfig, remoteTables: game.remoteTables, activeTableId: game.activeTableId, lastPlayedCompName: game.lastPlayedCompName,
@@ -2070,7 +2302,16 @@
 
     function checkExistingAutoSave() {
         var saved = localStorage.getItem('club_manager_autosave');
-        if (saved) { try { var parsed = JSON.parse(saved); if (parsed && parsed.clubName && Array.isArray(parsed.squad)) { document.getElementById('continue-save-box').classList.remove('hidden'); return parsed; } } catch (e) {} }
+        if (saved) { try { var parsed = JSON.parse(saved); if (parsed && parsed.clubName && Array.isArray(parsed.squad)) {
+            if (parsed.awaitingNewClub) {
+                game.careerHistory = Array.isArray(parsed.careerHistory) ? parsed.careerHistory : [];
+                document.getElementById('setup-career-notice').innerText = "Você foi demitido do " + parsed.clubName + ". Escolha um novo clube para continuar; o histórico do treinador foi preservado.";
+                document.getElementById('setup-career-notice').classList.remove('hidden');
+                document.getElementById('init-club-name').value = "";
+                document.getElementById('init-manager-name').value = parsed.managerName || "Treinador";
+            } else document.getElementById('continue-save-box').classList.remove('hidden');
+            return parsed;
+        } } catch (e) {} }
         return null;
     }
 
@@ -2083,9 +2324,25 @@
 
     function sanitizeLoadedGame(loaded) {
         game.clubName = loaded.clubName || "Meu Clube"; game.clubColor = loaded.clubColor || "#111827"; game.clubCrest = loaded.clubCrest || "";
+        game.managerName = loaded.managerName || "Treinador";
+        game.clubStars = Math.max(1, Math.min(5, parseInt(loaded.clubStars, 10) || 3));
+        game.boardStrictness = ["confiante", "normal", "rigorosa"].indexOf(loaded.boardStrictness) >= 0 ? loaded.boardStrictness : "normal";
+        var savedConfidence = parseInt(loaded.boardConfidence, 10);
+        game.boardConfidence = isNaN(savedConfidence) ? 100 : Math.max(0, Math.min(100, savedConfidence));
+        game.careerHistory = Array.isArray(loaded.careerHistory) ? loaded.careerHistory : [];
+        game.objectives = Array.isArray(loaded.objectives) ? loaded.objectives : [];
+        game.seasonBudgetBaseline = typeof loaded.seasonBudgetBaseline === "number" ? loaded.seasonBudgetBaseline : (typeof loaded.budget === "number" ? loaded.budget : 15);
+        game.purchasesThisSeason = typeof loaded.purchasesThisSeason === "number" ? loaded.purchasesThisSeason : 0;
+        game.seasonWins = typeof loaded.seasonWins === "number" ? loaded.seasonWins : 0;
+        game.seasonLosses = typeof loaded.seasonLosses === "number" ? loaded.seasonLosses : 0;
+        game.seasonPoints = typeof loaded.seasonPoints === "number" ? loaded.seasonPoints : 0;
+        game.emails = Array.isArray(loaded.emails) ? loaded.emails : [];
+        game.pendingSaleAction = loaded.pendingSaleAction && typeof loaded.pendingSaleAction === "object" ? loaded.pendingSaleAction : null;
+        game.awaitingNewClub = loaded.awaitingNewClub === true;
         game.budget = typeof loaded.budget === 'number' ? loaded.budget : 15.0;
         game.date = parseAnyDateSafe(loaded.dateISO || loaded.date || createSafeLocalDate(2026, 0, 1));
         game.viewMonth = game.date.getMonth(); game.viewYear = game.date.getFullYear(); game.seasonYear = loaded.seasonYear || game.date.getFullYear();
+        if (!game.objectives.length) createSeasonObjectives();
         game.windows = Array.isArray(loaded.windows) ? loaded.windows : [{ startMonth: 0, endMonth: 1 }, { startMonth: 6, endMonth: 7 }];
         game.fifaPeriods = Array.isArray(loaded.fifaPeriods) ? loaded.fifaPeriods : [];
         game.apiConfig = loaded.apiConfig || { url: "", token: "", lastSync: null };
@@ -2146,7 +2403,7 @@
                 game.youthNextGenerationDateISO = addMonthsPreservingDay(game.date, 3).toISOString();
             }
         }
-        game.editingLineupId = null; game.editingCustomClubId = null; game.editingCompetitionId = null; game.draftClubPlayers = []; game.activeScheduledMatchId = null; game.modalSelectedMatchId = null; game.renewingPlayerId = null;
+        game.editingLineupId = null; game.editingCustomClubId = null; game.editingCompetitionId = null; game.draftClubPlayers = []; game.activeScheduledMatchId = null; game.modalSelectedMatchId = null; game.renewingPlayerId = null; game.activeNegotiation = null;
         if (game.competitions.length === 0) createDefaultCompetitions();
         if (game.clubCategories.length === 0) createDefaultCategoriesAndClubs();
 
@@ -2187,7 +2444,17 @@
         game.budget = parseNum(document.getElementById('init-club-budget').value, 15);
         game.clubColor = document.getElementById('init-club-color').value || "#111827";
         game.clubCrest = document.getElementById('init-club-crest').value.trim();
+        game.managerName = document.getElementById('init-manager-name').value.trim() || "Treinador";
+        game.clubStars = Math.max(1, Math.min(5, parseInt(document.getElementById('init-club-stars').value, 10) || 3));
+        game.boardStrictness = document.getElementById('init-board-strictness').value || "normal";
+        game.awaitingNewClub = false; game.boardConfidence = 100;
         game.date = createSafeLocalDate(2026, 0, 1); game.viewMonth = 0; game.viewYear = 2026; game.seasonYear = 2026;
+        game.seasonBudgetBaseline = game.budget; game.purchasesThisSeason = 0; game.seasonWins = 0; game.seasonLosses = 0; game.seasonPoints = 0;
+        game.objectives = []; game.emails = []; game.selectedEmailId = null; game.pendingSaleAction = null;
+        game.offers = []; game.feedLogs = []; game.youthPlayers = []; game.youthView = "base"; game.sponsors = [];
+        game.activeNegotiation = null; game.activeScheduledMatchId = null; game.selectedEmailId = null;
+        game.youthLastProcessedMonth = "2026-01"; game.youthNextGenerationMonth = "2026-04"; game.youthNextGenerationDateISO = createSafeLocalDate(2026, 3, 1).toISOString();
+        game.structure = { stadiumName: "Estádio São Januário", stadiumCapacity: 25000, stadiumMaint: 1.8, ctName: "CT Moacyr Barbosa", ctLevel: 3, ctMaint: 1.2, staff: [{ id: 901, name: "Comissão Técnica Base", role: "Técnico Principal", wage: 140 }] };
 
         game.squad = [
             { id: 1, name: "Léo Jardim", kitNumber: 1, pos: "GOL", age: 29, ovr: 79, staminaAttr: 82, fitness: 100, value: 7.5, releaseClause: 25.0, contractYears: 3, wage: 180, agentProfile: "Profissional", happiness: 4, hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {} },
@@ -2208,7 +2475,7 @@
             { id: 16, name: "David", kitNumber: 7, pos: "ATA", age: 29, ovr: 75, staminaAttr: 81, fitness: 100, value: 4.5, releaseClause: 14.0, contractYears: 3, wage: 130, agentProfile: "Profissional", happiness: 3, hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {} },
             { id: 17, name: "Pablo Vegetti", kitNumber: 99, pos: "ATA", age: 35, ovr: 79, staminaAttr: 73, fitness: 100, value: 2.5, releaseClause: 12.0, contractYears: 2, wage: 170, agentProfile: "Liberal", happiness: 5, hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {} }
         ];
-        game.nextId = 2000; game.feedLogs = []; game.lineups = []; game.matchesHistory = []; game.trophies = []; game.fifaPeriods = []; game.remoteTables = [];
+        game.nextId = 2000; game.lineups = []; game.matchesHistory = []; game.trophies = []; game.fifaPeriods = []; game.remoteTables = [];
         game.lastPlayedCompName = null; game.lastPlayedCompId = null; game.competitionTableLinks = {};
         createDefaultCompetitions(); createDefaultCategoriesAndClubs(); createDefaultLineupFromSquad();
 
@@ -2218,7 +2485,11 @@
         ];
 
         document.getElementById('setup-club-screen').classList.add('hidden'); document.getElementById('main-dashboard').classList.remove('hidden');
+        document.getElementById('setup-career-notice').classList.add('hidden');
+        createSeasonObjectives();
         addFeed("Temporada " + game.seasonYear + " iniciada no comando do <strong>" + game.clubName + "</strong>!");
+        addEmail("Diretoria", "diretoria@" + normalizeClubKey(game.clubName).replace(/_/g, "") + ".com", "Metas da temporada " + game.seasonYear, "As metas para esta temporada foram definidas conforme o nível de estrelas do clube. Consulte a seção Metas.");
+        switchTab("club");
         saveGameToLocalStorage(); updateAllUI();
         startRealtimeLoop();
         fetchTablesFromApi(true);
@@ -2604,13 +2875,19 @@
         for (var k = 0; k < cpSels.length; k++) {
             var cp = game.squad.find(function(x) { return x.id === parseInt(cpSels[k].value, 10); }); if (!cp) continue;
             if (!cp.compStats) cp.compStats = {}; if (!cp.compStats[comp.id]) cp.compStats[comp.id] = { yellows: 0, suspendedMatches: 0 };
-            var st = cp.compStats[comp.id];
+            var st = cp.compStats[comp.id], previousSuspensions = st.suspendedMatches;
             if (ctSels[k].value === 'yellow') { st.yellows += 1; if (st.yellows >= comp.yellowLimit) { st.yellows -= comp.yellowLimit; st.suspendedMatches += 1; } }
             else if (ctSels[k].value === 'two_yellow') st.suspendedMatches += comp.twoYellowBan; else st.suspendedMatches += comp.directRedBan;
+            if (st.suspendedMatches > previousSuspensions) {
+                addMedicalEmail("Suspensão: " + cp.name, "O jogador " + cp.name + " está suspenso no campeonato " + comp.name + " e não estará disponível para o próximo jogo.");
+            }
         }
 
         document.querySelectorAll('.injury-player-select').forEach(function(el) { var ip = game.squad.find(function(x) { return x.id === parseInt(el.value, 10); }); if (ip && !ip.injury) ip.injury = { status: 'pending', severity: null, returnDateISO: null, durationText: '' }; });
 
+        if (myS > oppS) { game.seasonWins++; game.seasonPoints += 3; }
+        else if (myS === oppS) game.seasonPoints += 1;
+        else game.seasonLosses++;
         var rec = "<strong>[" + formatDateObj(game.date) + " | " + (venue === 'away' ? 'Fora' : 'Casa') + " | " + comp.name + "] " + game.clubName + " " + myS + " x " + oppS + " " + opp + "</strong>" + (dets.length ? " | " + dets.join(", ") : "");
         game.matchesHistory.unshift(rec); addFeed("⚽ " + rec); document.getElementById('match-opp').value = '';
         advanceDays(1); onMatchLineupOrCompChange(); renderMatchesHistory();
@@ -2851,7 +3128,7 @@
         var injured = game.squad.filter(function(p) { return p.injury !== null; });
         document.getElementById('dm-active-container').innerHTML = injured.length === 0 ? '<p style="color:var(--text-muted);">DM vazio.</p>' : injured.map(function(ip) {
             if (ip.injury.status === 'pending') return '<div class="dm-card"><strong>🚑 ' + ip.name + '</strong> <span class="status-tag-inj">AGUARDANDO</span><div class="grid-4" style="margin-top:8px;"><button type="button" class="btn-blue" onclick="generateInjuryDiagnosis(' + ip.id + ',\'Leve\')">Leve</button><button type="button" class="btn-warning" onclick="generateInjuryDiagnosis(' + ip.id + ',\'Média\')">Média</button><button type="button" class="btn-danger" onclick="generateInjuryDiagnosis(' + ip.id + ',\'Grave\')">Grave</button><button type="button" class="btn-purple" onclick="generateInjuryDiagnosis(' + ip.id + ',\'Sorteio\')">🎲 Sortear</button></div></div>';
-            return '<div class="dm-card"><div style="display:flex;justify-content:space-between;"><strong>🏥 ' + ip.name + '</strong><button type="button" class="btn-dark" style="padding:2px 6px;font-size:0.7rem;" onclick="forceHealPlayer(' + ip.id + ')">Alta</button></div><div style="font-size:0.83rem;">' + ip.injury.severity + ' (' + ip.injury.durationText + ') • Retorno: <strong>' + formatDateObj(parseAnyDateSafe(ip.injury.returnDateISO)) + '</strong></div></div>';
+            return '<div class="dm-card"><div style="display:flex;justify-content:space-between;"><strong>🏥 ' + ip.name + '</strong><button type="button" class="btn-dark" style="padding:2px 6px;font-size:0.7rem;" onclick="forceHealPlayer(' + ip.id + ')">Alta</button></div><div style="font-size:0.83rem;">' + escapeHtml(ip.injury.name || ip.injury.severity) + ' (' + ip.injury.durationText + ') • Retorno: <strong>' + formatDateObj(parseAnyDateSafe(ip.injury.returnDateISO)) + '</strong></div></div>';
         }).join('');
 
         var suspBox = document.getElementById('suspensions-active-container'); suspBox.innerHTML = '';
@@ -2866,7 +3143,7 @@
     }
 
     function addManualInjury() { var p = game.squad.find(function(x) { return x.id === parseInt(document.getElementById('manual-injury-player-select').value, 10); }); if (p) { p.injury = { status: 'pending', severity: null, returnDateISO: null, durationText: '' }; saveGameToLocalStorage(); updateAllUI(); renderMedicalAndSuspensionsTab(); } }
-    window.generateInjuryDiagnosis = function(playerId, mode) { var p = game.squad.find(function(x) { return x.id === playerId; }); if (!p) return; var chosen = mode === 'Sorteio' ? (Math.random() < 0.5 ? 'Leve' : (Math.random() < 0.85 ? 'Média' : 'Grave')) : mode; var ret = parseAnyDateSafe(game.date), dur = ""; if (chosen === 'Leve') { var d = Math.floor(Math.random() * 10) + 3; ret = createSafeLocalDate(ret.getFullYear(), ret.getMonth(), ret.getDate() + d); dur = d + " dias"; } else if (chosen === 'Média') { var w = Math.floor(Math.random() * 6) + 2; ret = createSafeLocalDate(ret.getFullYear(), ret.getMonth(), ret.getDate() + w * 7); dur = w + " semanas"; } else { var m = Math.min(12, Math.floor(Math.random() * 11) + 2); ret = createSafeLocalDate(ret.getFullYear(), ret.getMonth() + m, ret.getDate()); dur = m + " meses"; } p.injury = { status: 'active', severity: chosen, durationText: dur, returnDateISO: ret.toISOString() }; saveGameToLocalStorage(); updateAllUI(); renderMedicalAndSuspensionsTab(); };
+    window.generateInjuryDiagnosis = function(playerId, mode) { var p = game.squad.find(function(x) { return x.id === playerId; }); if (!p) return; var chosen = mode === 'Sorteio' ? (Math.random() < 0.5 ? 'Leve' : (Math.random() < 0.85 ? 'Média' : 'Grave')) : mode; var ret = parseAnyDateSafe(game.date), dur = ""; if (chosen === 'Leve') { var d = Math.floor(Math.random() * 10) + 3; ret = createSafeLocalDate(ret.getFullYear(), ret.getMonth(), ret.getDate() + d); dur = d + " dias"; } else if (chosen === 'Média') { var w = Math.floor(Math.random() * 6) + 2; ret = createSafeLocalDate(ret.getFullYear(), ret.getMonth(), ret.getDate() + w * 7); dur = w + " semanas"; } else { var m = Math.min(12, Math.floor(Math.random() * 11) + 2); ret = createSafeLocalDate(ret.getFullYear(), ret.getMonth() + m, ret.getDate()); dur = m + " meses"; } var injuryNames = chosen === 'Leve' ? ['Distensão muscular', 'Contusão', 'Entorse leve'] : (chosen === 'Média' ? ['Lesão muscular', 'Entorse', 'Lesão ligamentar'] : ['Ruptura muscular', 'Fratura', 'Ruptura ligamentar']); var injuryName = injuryNames[Math.floor(Math.random() * injuryNames.length)]; p.injury = { status: 'active', severity: chosen, name: injuryName, durationText: dur, returnDateISO: ret.toISOString() }; addMedicalEmail("Relatório médico: " + p.name, "O jogador " + p.name + " sofreu uma lesão e estará fora por " + dur + ".\n\nLesão: " + injuryName); saveGameToLocalStorage(); updateAllUI(); renderMedicalAndSuspensionsTab(); };
     window.forceHealPlayer = function(playerId) { var p = game.squad.find(function(x) { return x.id === playerId; }); if (p) { p.injury = null; saveGameToLocalStorage(); updateAllUI(); renderMedicalAndSuspensionsTab(); } };
 
     function checkDailyInjuryAndFitnessRecovery() {
@@ -2948,9 +3225,14 @@
         var normDate = parseAnyDateSafe(game.date);
         document.getElementById('ui-club-name').innerText = game.clubName; document.getElementById('ui-top-crest').innerHTML = renderCrestHtml(game.clubCrest, game.clubName.slice(0, 3).toUpperCase());
         document.getElementById('ui-club-budget').innerText = "€ " + game.budget.toFixed(1) + "M"; document.getElementById('ui-squad-count').innerText = game.squad.length; document.getElementById('ui-season-year').innerText = game.seasonYear;
+        document.getElementById('ui-club-stars').innerText = game.clubStars;
         document.getElementById('ui-dm-count').innerText = game.squad.filter(function(p) { return p.injury !== null; }).length; document.getElementById('ui-susp-count').innerText = game.squad.filter(function(p) { return isPlayerSuspendedAnywhere(p); }).length; document.getElementById('ui-date').innerText = formatDateObj(normDate);
 
         var wBadge = document.getElementById('ui-window-badge'); wBadge.innerText = isTransferWindowOpen() ? "Janela Aberta" : "Janela Fechada"; wBadge.className = "window-badge " + (isTransferWindowOpen() ? "window-open" : "window-closed");
+        var trustColor = game.boardConfidence >= 80 ? "#166534" : (game.boardConfidence >= 60 ? "#4ade80" : (game.boardConfidence >= 40 ? "#facc15" : (game.boardConfidence >= 20 ? "#f87171" : "#991b1b")));
+        document.getElementById("ui-board-trust-value").innerText = game.boardConfidence + "%";
+        document.getElementById("ui-board-trust-bar").style.width = game.boardConfidence + "%";
+        document.getElementById("ui-board-trust-bar").style.backgroundColor = trustColor;
 
         var todayMatch = getUnplayedMatchForDate(normDate), dBadge = document.getElementById('ui-day-match-badge'), banner = document.getElementById('matchday-banner');
         if (todayMatch) {
@@ -2967,7 +3249,8 @@
             document.getElementById('btn-banner-go-match').onclick = function() { openMatchRegistrationFromSchedule(todayMatch.id); };
         } else { dBadge.innerText = "Dia Sem Jogo"; dBadge.className = "window-badge day-status-free"; banner.classList.add('hidden'); }
 
-        renderTransfermarktSquad(); renderOffers(); renderMainMenuStandingsWidget();
+        renderMiniCalendar(); renderTransfermarktSquad(); renderOffers(); renderMainMenuStandingsWidget();
+        renderObjectives(); renderCareerHistory(); renderNewsInbox();
         var wList = document.getElementById('windows-list'); if (wList) wList.innerHTML = '<strong>Janelas:</strong> ' + game.windows.map(function(w) { return MONTHS_PT[w.startMonth] + "-" + MONTHS_PT[w.endMonth]; }).join(' | ');
     }
 
@@ -2987,7 +3270,7 @@
         });
     }
 
-    function renderOffers() { var box = document.getElementById('offers-container'); box.innerHTML = game.offers.length === 0 ? '<p style="color:var(--text-muted);font-size:0.88rem;">Nenhuma proposta na mesa.</p>' : game.offers.map(function(off) { return '<div class="offer-item' + (off.isClauseTriggered ? ' release-clause-offer' : '') + '"><div>' + (off.isClauseTriggered ? '<span class="window-badge day-status-match" style="margin-bottom:4px;">🚨 MULTA ACIONADA</span><br>' : '') + '<strong>' + off.buyer.name + '</strong> ➔ ' + off.player.name + '<div style="font-size:0.8rem;color:var(--text-muted);">€ ' + off.fixed + 'M • ' + off.desireLabel + '</div></div><button type="button" class="' + (off.isClauseTriggered ? 'btn-warning' : 'btn-blue') + '" onclick="openSaleModal(' + off.id + ')">Abrir</button></div>'; }).join(''); }
+    function renderOffers() { var box = document.getElementById('offers-container'); if (!box) return; box.innerHTML = game.offers.length === 0 ? '<p style="color:var(--text-muted);font-size:0.88rem;">Nenhuma proposta na mesa.</p>' : game.offers.map(function(off) { var waiting = game.pendingSaleAction && game.pendingSaleAction.offerId === off.id, blocked = game.pendingSaleAction && !waiting; return '<div class="offer-item' + (off.isClauseTriggered ? ' release-clause-offer' : '') + '"><div>' + (off.isClauseTriggered ? '<span class="window-badge day-status-match" style="margin-bottom:4px;">🚨 MULTA ACIONADA</span><br>' : '') + '<strong>' + escapeHtml(off.buyer.name) + '</strong> ➔ ' + escapeHtml(off.player.name) + '<div style="font-size:0.8rem;color:var(--text-muted);">€ ' + off.fixed + 'M • ' + escapeHtml(off.desireLabel) + '</div>' + (waiting ? '<div style="font-size:0.76rem;color:#fbbf24;">Resposta prevista para ' + formatDateObj(game.pendingSaleAction.dueDateISO) + '</div>' : '') + '</div><button type="button" class="' + (off.isClauseTriggered ? 'btn-warning' : 'btn-blue') + '"' + (blocked ? ' disabled title="Aguarde a resposta pendente"' : '') + ' onclick="openSaleModal(' + off.id + ')">' + (blocked ? 'Aguarde' : 'Abrir') + '</button></div>'; }).join(''); }
     function addFeed(html) { var nDate = parseAnyDateSafe(game.date); var entry = '<span>[' + String(nDate.getDate()).padStart(2, '0') + '/' + MONTHS_PT[nDate.getMonth()] + ']</span> ' + html; game.feedLogs.unshift(entry); if (game.feedLogs.length > 90) game.feedLogs.pop(); var box = document.getElementById('calendar-feed'); if (box) { var d = document.createElement('div'); d.className = 'feed-item'; d.innerHTML = entry; box.insertBefore(d, box.firstChild); } }
     function renderFeedFromLogs() { var box = document.getElementById('calendar-feed'); if (box) box.innerHTML = game.feedLogs.map(function(e) { return '<div class="feed-item">' + e + '</div>'; }).join(''); }
 
@@ -2995,10 +3278,50 @@
         var name = document.getElementById('add-p-name').value.trim(); if (!name) return alert("Digite o nome.");
         var val = parseNum(document.getElementById('add-p-val').value, 5);
         game.squad.push({ id: game.nextId++, name: name, kitNumber: parseInt(document.getElementById('add-p-kit').value, 10) || 99, pos: document.getElementById('add-p-pos').value, age: parseNum(document.getElementById('add-p-age').value, 20), ovr: parseNum(document.getElementById('add-p-ovr').value, 75), staminaAttr: parseNum(document.getElementById('add-p-stamina').value, 78), fitness: 100, value: val, releaseClause: parseNum(document.getElementById('add-p-clause').value, val * 2.5), contractYears: parseInt(document.getElementById('add-p-years').value, 10) || 3, wage: parseNum(document.getElementById('add-p-wage').value, 100), agentProfile: document.getElementById('add-p-agent').value, happiness: parseInt(document.getElementById('add-p-hap').value, 10), hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {} });
+        game.purchasesThisSeason = (game.purchasesThisSeason || 0) + 1;
         document.getElementById('add-p-name').value = ''; saveGameToLocalStorage(); updateAllUI();
     }
 
     window.removePlayer = function(id) { game.squad = game.squad.filter(function(p) { return p.id !== id; }); game.offers = game.offers.filter(function(o) { return o.player.id !== id; }); game.lineups.forEach(function(l) { l.starters = l.starters.filter(function(x) { return x !== id; }); l.bench = l.bench.filter(function(x) { return x !== id; }); }); saveGameToLocalStorage(); updateAllUI(); };
+
+    function processPendingSaleAction() {
+        var pending = game.pendingSaleAction;
+        if (!pending || parseAnyDateSafe(game.date) < parseAnyDateSafe(pending.dueDateISO)) return;
+        game.pendingSaleAction = null;
+        var offer = game.offers.find(function(item) { return item.id === pending.offerId; });
+        if (!offer) { saveGameToLocalStorage(); return; }
+        if (!game.activeNegotiation || game.activeNegotiation.offer.id !== offer.id) {
+            game.activeNegotiation = { offer: offer, patience: offer.patience, round: 1, convinceUsed: false, isOver: false };
+        }
+        if (pending.action === "accept" || pending.action === "clause") {
+            evaluatePlayerFinalDecision(offer, pending.action === "accept");
+        } else if (pending.action === "reject") {
+            game.offers = game.offers.filter(function(item) { return item.id !== offer.id; });
+            if (offer.player.happiness <= 3 && offer.desireRole !== "rotation") offer.player.happiness = Math.max(0, offer.player.happiness - 1);
+            finishSaleNegotiation(false, "seller", "Recusamos a oferta.");
+        } else if (pending.action === "convince") {
+            if (offer.player.happiness < 5) offer.player.happiness += 1;
+            game.activeNegotiation.convinceUsed = true;
+            evaluatePlayerFinalDecision(offer, false);
+        } else if (pending.action === "counter") {
+            executeCounterDemand(pending.demandFixed);
+        }
+        addEmail("Departamento de Transferências", "transferencias@" + normalizeClubKey(game.clubName).replace(/_/g, "") + ".com", "Atualização de negociação", "Chegou uma resposta de " + offer.buyer.name + " sobre a proposta por " + offer.player.name + ". Consulte Transferências para continuar.");
+        var responseStatus = document.getElementById("sale-response-status");
+        responseStatus.classList.add("hidden");
+        responseStatus.innerText = "";
+        document.getElementById("btn-close-pending-sale-modal").classList.add("hidden");
+        if (!document.getElementById("sale-modal").classList.contains("hidden") && game.activeNegotiation && game.activeNegotiation.offer.id === pending.offerId) {
+            var finished = game.activeNegotiation.isOver, clause = game.activeNegotiation.offer.isClauseTriggered;
+            document.getElementById("btn-accept-sale").disabled = finished || clause;
+            document.getElementById("btn-reject-sale").disabled = finished || clause;
+            document.getElementById("btn-await-player-clause").disabled = finished || !clause;
+            document.getElementById("btn-convince-stay").disabled = finished || game.activeNegotiation.convinceUsed;
+            document.getElementById("btn-send-demand").disabled = finished || clause;
+        }
+        saveGameToLocalStorage();
+        updateAllUI();
+    }
 
     function advanceDays(daysToAdvance) {
         var cur = parseAnyDateSafe(game.date);
@@ -3007,6 +3330,7 @@
             game.date = cur;
             checkDailyInjuryAndFitnessRecovery();
             processMonthlySystem();
+            processPendingSaleAction();
             if (isTransferWindowOpen() && game.squad.length > 0 && Math.random() < 0.38) generateCoherentOffer();
             var mt = getUnplayedMatchForDate(cur);
             if (mt) { addFeed("⚽ <strong>DIA DE JOGO (" + formatDateObj(cur) + "):</strong> vs <strong>" + mt.opponent + "</strong>."); if (daysToAdvance > 1) break; }
@@ -3030,7 +3354,56 @@
         var isClause = (role !== "rotation" && maxB >= clause && clause <= worth * 1.65), fixed = isClause ? clause : Math.max(0.5, Math.round((worth * 0.85 * (role === "rotation" ? 0.85 : 1.0)) * 2) / 2);
         if (!isClause && fixed >= clause) { if (role === "rotation") { fixed = Math.max(0.5, clause - 2.0); maxB = fixed + 1.0; } else { isClause = true; fixed = clause; } }
         game.offers.push({ id: game.nextId++, player: p, buyer: b, desireRole: role, desireLabel: label, isClauseTriggered: isClause, fixed: fixed, installments: 1, bonus: isClause ? 0 : Math.round(fixed * 0.15 * 2) / 2, sellOn: 0, maxBudgetForDeal: Math.max(maxB, fixed + 2.0), patience: b.strictness === 'hard' ? 80 : 100 });
+        addEmail("Departamento de Transferências", "transferencias@" + normalizeClubKey(game.clubName).replace(/_/g, "") + ".com", "Proposta recebida por " + p.name, b.name + " apresentou uma proposta de € " + fixed + "M por " + p.name + ". Consulte a seção Transferências.");
         saveGameToLocalStorage();
+    }
+
+    function recordCoachSeason(year, dismissed, score) {
+        var existing = game.careerHistory.find(function(item) { return item.year === year && normalizeClubKey(item.clubName) === normalizeClubKey(game.clubName); });
+        var entry = { clubName: game.clubName, crest: game.clubCrest || "", year: year, dismissed: dismissed, objectiveScore: score };
+        if (existing) Object.assign(existing, entry);
+        else game.careerHistory.push(entry);
+    }
+
+    function dismissManager(score, reason) {
+        recordCoachSeason(game.seasonYear, true, score);
+        game.awaitingNewClub = true;
+        addEmail("Diretoria", "diretoria@" + normalizeClubKey(game.clubName).replace(/_/g, "") + ".com", "Encerramento do vínculo", "A diretoria decidiu encerrar seu vínculo com " + game.clubName + ". Pontuação de metas: " + score + ". Motivo: " + reason + ".");
+        document.getElementById("season-modal").classList.add("hidden");
+        document.getElementById("main-dashboard").classList.add("hidden");
+        document.getElementById("setup-club-screen").classList.remove("hidden");
+        document.getElementById("setup-career-notice").innerText = "Você foi demitido do " + game.clubName + ". Escolha o nome do novo clube para continuar. O histórico do treinador foi preservado.";
+        document.getElementById("setup-career-notice").classList.remove("hidden");
+        document.getElementById("init-club-name").value = "";
+        document.getElementById("init-club-budget").value = "15";
+        document.getElementById("init-club-crest").value = "";
+        document.getElementById("init-manager-name").value = game.managerName;
+        saveGameToLocalStorage();
+    }
+
+    function evaluateSeasonBoardDecision(score) {
+        var loss = 0;
+        if (score < 50) {
+            if (score >= 35) loss = Math.floor(Math.random() * 21) + 20;
+            else if (score >= 25) loss = Math.floor(Math.random() * 31) + 50;
+            else if (score >= 15) loss = Math.floor(Math.random() * 21) + 35;
+            game.boardConfidence = Math.max(0, game.boardConfidence - loss);
+            addEmail("Diretoria", "diretoria@" + normalizeClubKey(game.clubName).replace(/_/g, "") + ".com", "Avaliação da temporada", "Você conquistou " + score + " pontos das metas. A confiança da diretoria caiu " + loss + " pontos e está em " + game.boardConfidence + "%.");
+        } else {
+            addEmail("Diretoria", "diretoria@" + normalizeClubKey(game.clubName).replace(/_/g, "") + ".com", "Renovação confirmada", "Você conquistou " + score + " pontos das metas. A diretoria renovou sua confiança para a próxima temporada.");
+        }
+
+        var dismissalReason = "";
+        if (score < 15) dismissalReason = "menos de 15 pontos nas metas";
+        else if (game.boardConfidence <= 0) dismissalReason = "confiança da diretoria chegou a 0%";
+        else if (game.boardConfidence < 40) {
+            var roll = Math.floor(Math.random() * (game.boardConfidence + 1));
+            var threshold = game.boardStrictness === "confiante" ? game.boardConfidence * 0.15
+                : (game.boardStrictness === "rigorosa" ? game.boardConfidence * 0.8 : game.boardConfidence * 0.5);
+            var stays = game.boardStrictness === "normal" ? roll >= threshold : roll > threshold;
+            if (!stays) dismissalReason = "a confiança da diretoria não foi suficiente para manter o cargo";
+        }
+        return dismissalReason;
     }
 
     document.getElementById('btn-open-season-modal').addEventListener('click', function() {
@@ -3043,8 +3416,15 @@
     document.getElementById('btn-close-season-modal').addEventListener('click', function() { document.getElementById('season-modal').classList.add('hidden'); });
 
     document.getElementById('btn-process-season').addEventListener('click', function() {
-        var ny = parseInt(document.getElementById('season-year-input').value, 10); if (!isNaN(ny)) game.seasonYear = ny;
         var costs = getTotalAnnualStructureCosts(); game.budget = Math.max(0, Math.round((game.budget - costs.totalAnnualMillions) * 100) / 100);
+        var completedSeason = game.seasonYear;
+        var score = getObjectiveScore();
+        var dismissalReason = evaluateSeasonBoardDecision(score);
+        recordCoachSeason(completedSeason, !!dismissalReason, score);
+        if (dismissalReason) {
+            dismissManager(score, dismissalReason);
+            return;
+        }
         document.querySelectorAll('.season-rating-input').forEach(function(input) {
             var p = game.squad.find(function(x) { return x.id === parseInt(input.getAttribute('data-id'), 10); }); if (!p) return;
             var rating = Math.max(0, Math.min(10, parseNum(input.value, 7.0))), oldOvr = p.ovr; p.age += 1; p.contractYears = Math.max(0, (p.contractYears || 1) - 1);
@@ -3053,24 +3433,48 @@
             if (p.ovr > oldOvr) p.value = Math.round((p.value * (1 + (p.ovr - oldOvr) * 0.18)) * 10) / 10;
             p.hiddenGoals = 0; p.hiddenAssists = 0; p.hiddenMatches = 0; p.fitness = 100;
         });
+        var ny = parseInt(document.getElementById('season-year-input').value, 10);
+        game.seasonYear = !isNaN(ny) && ny > completedSeason ? ny : completedSeason + 1;
+        var pendingDaysRemaining = null;
+        if (game.pendingSaleAction) {
+            pendingDaysRemaining = Math.max(1, Math.ceil((parseAnyDateSafe(game.pendingSaleAction.dueDateISO) - parseAnyDateSafe(game.date)) / 86400000));
+        }
         game.date = createSafeLocalDate(game.seasonYear, 0, 1); game.viewMonth = 0; game.viewYear = game.seasonYear;
+        if (pendingDaysRemaining !== null) {
+            var pendingDue = createSafeLocalDate(game.date.getFullYear(), game.date.getMonth(), game.date.getDate() + pendingDaysRemaining);
+            game.pendingSaleAction.dueDateISO = pendingDue.toISOString();
+        }
+        game.seasonBudgetBaseline = game.budget; game.purchasesThisSeason = 0; game.seasonWins = 0; game.seasonLosses = 0; game.seasonPoints = 0;
+        createSeasonObjectives();
+        addEmail("Diretoria", "diretoria@" + normalizeClubKey(game.clubName).replace(/_/g, "") + ".com", "Novas metas da temporada " + game.seasonYear, "As metas para a nova temporada foram sorteadas. Consulte a seção Metas.");
         document.getElementById('season-modal').classList.add('hidden'); saveGameToLocalStorage(); updateAllUI();
     });
 
     window.openSaleModal = function(offerId) {
         var off = game.offers.find(function(o) { return o.id === offerId; }); if (!off) return;
         var sp = game.squad.find(function(p) { return p.id === off.player.id; }); if (sp) off.player = sp; var hap = getHappinessInfo(off.player.happiness);
-        game.activeNegotiation = { offer: off, patience: off.patience, round: 1, convinceUsed: false, isOver: false };
+        if (!game.activeNegotiation || game.activeNegotiation.offer.id !== off.id) game.activeNegotiation = { offer: off, patience: off.patience, round: 1, convinceUsed: false, isOver: false };
         document.getElementById('sale-modal').classList.remove('hidden'); document.getElementById('modal-title').innerText = (off.isClauseTriggered ? "🚨 Multa: " : "Venda: ") + off.player.name;
         document.getElementById('modal-subtitle').innerHTML = "Comprador: <strong>" + off.buyer.name + "</strong> | Desejo: <strong>" + off.desireLabel + "</strong> | Felicidade: <span class='hap-badge " + hap.css + "'>" + hap.label + "</span>";
         document.getElementById('sale-chat').innerHTML = ''; document.getElementById('btn-close-modal').classList.add('hidden');
+        var pending = game.pendingSaleAction;
+        var pendingForOffer = pending && pending.offerId === off.id;
+        var status = document.getElementById("sale-response-status");
+        status.classList.toggle("hidden", !pending);
+        status.innerText = pending ? (pendingForOffer ? "A resposta está pendente. Previsão: " : "Outra negociação aguarda resposta. Previsão: ") + formatDateObj(pending.dueDateISO) + ". Feche esta janela e avance os dias para receber a resposta." : "";
+        document.getElementById("btn-close-pending-sale-modal").classList.toggle("hidden", !pending);
+        document.getElementById("btn-accept-sale").disabled = !!pending;
+        document.getElementById("btn-reject-sale").disabled = !!pending;
+        document.getElementById("btn-await-player-clause").disabled = !!pending;
+        document.getElementById("btn-convince-stay").disabled = !!pending || !!(game.activeNegotiation && game.activeNegotiation.convinceUsed);
+        document.getElementById("btn-send-demand").disabled = !!pending;
         if (off.isClauseTriggered) {
             document.getElementById('normal-offer-actions-box').classList.add('hidden'); document.getElementById('counter-demand-panel').classList.add('hidden'); document.getElementById('buyer-patience-box').classList.add('hidden'); document.getElementById('clause-triggered-box').classList.remove('hidden');
-            document.getElementById('btn-await-player-clause').disabled = false; document.getElementById('btn-convince-stay').disabled = false;
+            document.getElementById('btn-await-player-clause').disabled = !!pending; document.getElementById('btn-convince-stay').disabled = !!pending || game.activeNegotiation.convinceUsed;
             document.getElementById('clause-triggered-text').innerHTML = "Multa de <strong>€ " + off.fixed.toFixed(1) + "M</strong> acionada pelo " + off.buyer.name + ".";
         } else {
             document.getElementById('normal-offer-actions-box').classList.remove('hidden'); document.getElementById('counter-demand-panel').classList.remove('hidden'); document.getElementById('buyer-patience-box').classList.remove('hidden'); document.getElementById('clause-triggered-box').classList.add('hidden');
-            document.getElementById('btn-accept-sale').disabled = false; document.getElementById('btn-reject-sale').disabled = false;
+            document.getElementById('btn-accept-sale').disabled = !!pending; document.getElementById('btn-reject-sale').disabled = !!pending;
             document.getElementById('demand-fixed').value = Math.round(off.fixed * 1.2 * 2) / 2; document.getElementById('demand-bonus').value = off.bonus; document.getElementById('demand-sellon').value = off.sellOn;
             updateSaleModalUI(); addSaleChat('buyer', 'Queremos <strong>' + off.player.name + '</strong> como <strong>' + off.desireLabel + '</strong>.');
         }
@@ -3078,8 +3482,29 @@
 
     function updateSaleModalUI() { var neg = game.activeNegotiation, off = neg.offer; document.getElementById('buyer-patience-bar').style.width = neg.patience + '%'; document.getElementById('buyer-patience-text').innerText = neg.patience + '%'; document.getElementById('current-buyer-offer-text').innerHTML = "<strong>" + off.buyer.name + ":</strong> € " + off.fixed + "M fixos"; }
 
+    function scheduleSaleAction(action, demandFixed) {
+        var neg = game.activeNegotiation;
+        if (!neg || neg.isOver || game.pendingSaleAction) return;
+        var waitDays = Math.floor(Math.random() * 5) + 3;
+        var due = parseAnyDateSafe(game.date);
+        due = createSafeLocalDate(due.getFullYear(), due.getMonth(), due.getDate() + waitDays);
+        game.pendingSaleAction = { offerId: neg.offer.id, action: action, demandFixed: demandFixed, dueDateISO: due.toISOString() };
+        document.getElementById("sale-response-status").classList.remove("hidden");
+        document.getElementById("sale-response-status").innerText = "Resposta prevista para " + formatDateObj(due) + ". Avance os dias para receber a resposta.";
+        document.getElementById("btn-close-pending-sale-modal").classList.remove("hidden");
+        ["btn-accept-sale", "btn-reject-sale", "btn-await-player-clause", "btn-convince-stay", "btn-send-demand"].forEach(function(id) { document.getElementById(id).disabled = true; });
+        addSaleChat("system", "⏳ A resposta chegará em " + waitDays + " dias.");
+        saveGameToLocalStorage(); updateAllUI();
+    }
+
     function sendCounterDemand() {
         var neg = game.activeNegotiation; if (!neg || neg.isOver) return; var off = neg.offer, dFixed = parseNum(document.getElementById('demand-fixed').value, off.fixed);
+        if (dFixed > off.player.releaseClause) { addSaleChat('buyer', 'A multa é € ' + off.player.releaseClause + 'M!'); return; }
+        scheduleSaleAction("counter", dFixed);
+    }
+
+    function executeCounterDemand(dFixed) {
+        var neg = game.activeNegotiation; if (!neg || neg.isOver) return; var off = neg.offer;
         if (dFixed > off.player.releaseClause) { addSaleChat('buyer', 'A multa é € ' + off.player.releaseClause + 'M!'); return; }
         addSaleChat('seller', 'Pedimos € ' + dFixed + 'M fixos.'); var ratio = dFixed / off.maxBudgetForDeal;
         if (ratio > 1.32) { neg.patience = Math.max(0, neg.patience - 50); updateSaleModalUI(); if (neg.patience <= 0) finishSaleNegotiation(false, 'buyer', 'Fora do orçamento.'); else addSaleChat('buyer', 'Caro demais.'); return; }
@@ -3091,12 +3516,12 @@
     function evaluatePlayerFinalDecision(off, clubAccepted) {
         var p = off.player, hap = getHappinessInfo(p.happiness);
         var stayProb = Math.max(0.03, Math.min(0.95, hap.stayChanceBase + (off.desireRole === 'rotation' ? 0.25 : (off.desireRole === 'star' ? -0.18 : 0)) - (off.buyer.prestige === 3 ? 0.12 : 0)));
-        if (Math.random() < stayProb) { if (clubAccepted && p.happiness >= 4) p.happiness = Math.max(0, p.happiness - 1); addSaleChat('player', '🗣️ <strong>' + p.name + ':</strong> "Decidi <strong>FICAR</strong> no ' + game.clubName + '!"'); finishSaleNegotiation(false, 'system', 'Jogador permaneceu.'); }
-        else { addSaleChat('player', '🗣️ <strong>' + p.name + ':</strong> "Aceitei o contrato do ' + off.buyer.name + '!"'); game.budget = Math.round((game.budget + off.fixed) * 10) / 10; window.removePlayer(p.id); addFeed("💰 <strong>" + p.name + "</strong> vendido ao <strong>" + off.buyer.name + "</strong> por € " + off.fixed + "M!"); finishSaleNegotiation(true, 'system', '✅ Transferência concluída!'); }
+        if (Math.random() < stayProb) { if (clubAccepted && p.happiness >= 4) p.happiness = Math.max(0, p.happiness - 1); addSaleChat('player', '🗣️ <strong>' + p.name + ':</strong> "Decidi <strong>FICAR</strong> no ' + game.clubName + '!"'); addEmail(p.name, normalizeClubKey(p.name).replace(/_/g, "") + "@gmail.com", "Resposta de " + p.name, "Decidi ficar no " + game.clubName + "."); finishSaleNegotiation(false, 'system', 'Jogador permaneceu.'); }
+        else { addSaleChat('player', '🗣️ <strong>' + p.name + ':</strong> "Aceitei o contrato do ' + off.buyer.name + '!"'); addEmail(p.name, normalizeClubKey(p.name).replace(/_/g, "") + "@gmail.com", "Resposta de " + p.name, "Aceitei o contrato do " + off.buyer.name + "."); game.budget = Math.round((game.budget + off.fixed) * 10) / 10; window.removePlayer(p.id); addFeed("💰 <strong>" + p.name + "</strong> vendido ao <strong>" + off.buyer.name + "</strong> por € " + off.fixed + "M!"); finishSaleNegotiation(true, 'system', '✅ Transferência concluída!'); }
         saveGameToLocalStorage(); updateAllUI();
     }
 
-    function finishSaleNegotiation(sold, sender, msg) { game.activeNegotiation.isOver = true; addSaleChat(sender, msg); if (!sold) { game.offers = game.offers.filter(function(o) { return o.id !== game.activeNegotiation.offer.id; }); updateAllUI(); } document.getElementById('btn-accept-sale').disabled = true; document.getElementById('btn-reject-sale').disabled = true; document.getElementById('btn-await-player-clause').disabled = true; document.getElementById('btn-convince-stay').disabled = true; document.getElementById('counter-demand-panel').classList.add('hidden'); document.getElementById('btn-close-modal').classList.remove('hidden'); }
+    function finishSaleNegotiation(sold, sender, msg) { game.activeNegotiation.isOver = true; addSaleChat(sender, msg); if (!sold) { game.offers = game.offers.filter(function(o) { return o.id !== game.activeNegotiation.offer.id; }); updateAllUI(); } document.getElementById('btn-accept-sale').disabled = true; document.getElementById('btn-reject-sale').disabled = true; document.getElementById('btn-await-player-clause').disabled = true; document.getElementById('btn-convince-stay').disabled = true; document.getElementById('btn-send-demand').disabled = true; document.getElementById("sale-response-status").classList.add("hidden"); document.getElementById('counter-demand-panel').classList.add('hidden'); document.getElementById('btn-close-modal').classList.remove('hidden'); }
     function addSaleChat(sender, html) { var box = document.getElementById('sale-chat'); var d = document.createElement('div'); d.className = 'msg msg-' + sender; d.innerHTML = html; box.appendChild(d); box.scrollTop = box.scrollHeight; }
 
     window.addEventListener('DOMContentLoaded', function() { initLineupSlotsUI(); checkExistingAutoSave(); });
@@ -3162,8 +3587,11 @@
     document.getElementById('btn-create-competition').addEventListener('click', handleCreateCompetitionClick);
     document.getElementById('btn-cancel-edit-comp').addEventListener('click', cancelEditCompetition);
 
-    document.getElementById('btn-next-day').addEventListener('click', function() { advanceDays(1); });
     document.getElementById('btn-sim-random').addEventListener('click', simulateRandomWindowDays);
+    document.getElementById('mini-calendar-widget').addEventListener('click', function() { advanceDays(1); });
+    document.getElementById('mini-calendar-widget').addEventListener('keydown', function(event) {
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); advanceDays(1); }
+    });
     document.getElementById('btn-cash-add').addEventListener('click', function() { modifyCash('add'); });
     document.getElementById('btn-cash-sub').addEventListener('click', function() { modifyCash('sub'); });
     document.getElementById('btn-cash-set').addEventListener('click', function() { modifyCash('set'); });
@@ -3174,11 +3602,12 @@
     document.getElementById('file-import-input').addEventListener('change', handleFileImport);
 
     document.getElementById('btn-send-demand').addEventListener('click', sendCounterDemand);
-    document.getElementById('btn-accept-sale').addEventListener('click', function() { if (game.activeNegotiation && !game.activeNegotiation.isOver) evaluatePlayerFinalDecision(game.activeNegotiation.offer, true); });
-    document.getElementById('btn-reject-sale').addEventListener('click', function() { var neg = game.activeNegotiation; if (!neg || neg.isOver) return; var off = neg.offer; game.offers = game.offers.filter(function(o) { return o.id !== off.id; }); if (off.player.happiness <= 3 && off.desireRole !== 'rotation') off.player.happiness = Math.max(0, off.player.happiness - 1); finishSaleNegotiation(false, 'seller', 'Recusamos a oferta.'); saveGameToLocalStorage(); updateAllUI(); });
-    document.getElementById('btn-await-player-clause').addEventListener('click', function() { if (game.activeNegotiation && !game.activeNegotiation.isOver) evaluatePlayerFinalDecision(game.activeNegotiation.offer, false); });
-    document.getElementById('btn-convince-stay').addEventListener('click', function() { var neg = game.activeNegotiation; if (!neg || neg.isOver || neg.convinceUsed) return; neg.convinceUsed = true; document.getElementById('btn-convince-stay').disabled = true; if (neg.offer.player.happiness < 5) neg.offer.player.happiness += 1; evaluatePlayerFinalDecision(neg.offer, false); });
+    document.getElementById('btn-accept-sale').addEventListener('click', function() { scheduleSaleAction("accept"); });
+    document.getElementById('btn-reject-sale').addEventListener('click', function() { scheduleSaleAction("reject"); });
+    document.getElementById('btn-await-player-clause').addEventListener('click', function() { scheduleSaleAction("clause"); });
+    document.getElementById('btn-convince-stay').addEventListener('click', function() { if (!game.activeNegotiation || game.activeNegotiation.convinceUsed) return; game.activeNegotiation.convinceUsed = true; scheduleSaleAction("convince"); });
     document.getElementById('btn-close-modal').addEventListener('click', function() { document.getElementById('sale-modal').classList.add('hidden'); });
+    document.getElementById('btn-close-pending-sale-modal').addEventListener('click', function() { document.getElementById('sale-modal').classList.add('hidden'); });
 </script>
 
 </body>
