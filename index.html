@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google" content="notranslate">
-    <title>ClubManager Pro V11.0 - Metas, Histórico e Confiança</title>
+    <title>ClubManager Pro V11.5 - Gestão Completa</title>
     <style>
         :root {
             --bg-dark: #0f172a;
@@ -414,6 +414,16 @@
         .mini-calendar-day { min-height: 100px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 9px; display: flex; flex-direction: column; gap: 6px; }
         .mini-calendar-day.today { border-color: #38bdf8; box-shadow: inset 0 0 0 1px #38bdf8; }
         .mini-calendar-day.match { border-color: #f59e0b; }
+        .mini-calendar-day.disabled-day { background: #1e293b; color: #64748b; opacity: 0.62; filter: grayscale(1); cursor: not-allowed; }
+        .mini-calendar-day.season-end { border: 2px solid #f59e0b; background: rgba(245, 158, 11, 0.16); cursor: pointer; }
+        .cal-day-cell.disabled-day { background: #1e293b; opacity: 0.55; filter: grayscale(1); cursor: not-allowed; }
+        .cal-day-cell.season-end { border: 2px solid #f59e0b; background: rgba(245, 158, 11, 0.16); cursor: pointer; }
+        .deadline-clock { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #f59e0b; color: #111827; font-size: 0.72rem; }
+        .transfer-subtabs { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; }
+        .transfer-panel { margin-top: 4px; }
+        .transfer-deal-card { background:#0f172a;border:1px solid #334155;border-left:4px solid #8b5cf6;border-radius:8px;padding:12px;margin-bottom:10px; }
+        .transfer-grid { display:grid;grid-template-columns:1.15fr 1fr;gap:12px; }
+        @media (max-width:760px){ .transfer-grid{grid-template-columns:1fr;} }
         .mini-calendar-event { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; }
         .mini-calendar-event img, .mini-calendar-event .crest-box { width: 25px; height: 25px; font-size: 0.52rem; }
         .mail-layout { display: grid; grid-template-columns: minmax(250px, 0.8fr) minmax(300px, 1.4fr); gap: 14px; }
@@ -451,8 +461,8 @@
 
     <!-- TELA INICIAL -->
     <div id="setup-club-screen" class="card" style="max-width: 560px; margin: 40px auto;">
-        <h2>🏟️ ClubManager Pro V11.0</h2>
-        <p style="color: var(--text-muted); font-size: 0.88rem;">Metas sazonais, confiança da diretoria, histórico do treinador, calendário móvel e caixa de notícias.</p>
+        <h2>🏟️ ClubManager Pro V11.5</h2>
+        <p style="color: var(--text-muted); font-size: 0.88rem;">Gestão de elenco, contratos, calendário, carreira e negociações assíncronas.</p>
         <div id="setup-career-notice" class="alert-box hidden"></div>
         
         <div id="continue-save-box" class="hidden" style="margin-bottom: 15px; background: rgba(16, 185, 129, 0.1); border: 1px solid var(--accent); padding: 12px; border-radius: 8px;">
@@ -567,7 +577,6 @@
             <button type="button" class="tab-btn" onclick="switchTab('lineups')" id="tab-btn-lineups">📋 Escalações</button>
             <button type="button" class="tab-btn" onclick="switchTab('matches')" id="tab-btn-matches">⚽ Partidas</button>
             <button type="button" class="tab-btn" onclick="switchTab('medical')" id="tab-btn-medical">🏥 DM & Suspensões</button>
-            <button type="button" class="tab-btn" onclick="switchTab('contracts')" id="tab-btn-contracts">📝 Contratos</button>
             <button type="button" class="tab-btn" onclick="switchTab('structure')" id="tab-btn-structure">🏛️ Estrutura</button>
             <button type="button" class="tab-btn" onclick="switchTab('trophies')" id="tab-btn-trophies">🏅 Troféus</button>
             <button type="button" class="tab-btn" onclick="switchTab('objectives')" id="tab-btn-objectives">🎯 Metas</button>
@@ -596,8 +605,8 @@
                             <div>
                                 <label>Felicidade</label>
                                 <select id="add-p-hap">
-                                    <option value="5">💙 Apaixonado</option><option value="4">🟢 Muito Feliz</option><option value="3" selected>🟢 Feliz</option>
-                                    <option value="2">🟡 Normal</option><option value="1">🟠 Infeliz</option><option value="0">🔴 Muito Infeliz</option>
+                                    <option value="98">💙 Apaixonado</option><option value="90">🟢 Muito Feliz</option><option value="75" selected>🟢 Feliz</option>
+                                    <option value="55">🟡 Normal</option><option value="30">🟠 Infeliz</option><option value="10">🔴 Muito Infeliz</option>
                                 </select>
                             </div>
                         </div>
@@ -904,34 +913,6 @@
             </div>
         </div>
 
-        <!-- ==================== ABA 7: CONTRATOS ==================== -->
-        <div id="section-contracts" class="hidden">
-            <div class="grid-main">
-                <div class="card">
-                    <h3>📝 Contratos do Elenco & Vencimentos</h3>
-                    <div style="overflow-x: auto;">
-                        <table><thead><tr><th>Atleta</th><th>Felicidade</th><th>Empresário</th><th>Salário</th><th>Restante</th><th>Ação</th></tr></thead><tbody id="contracts-tbody"></tbody></table>
-                    </div>
-                </div>
-                <div class="card" id="renewal-desk-card">
-                    <h3>🤝 Mesa de Renovação Contratual</h3>
-                    <div id="renewal-empty-msg" style="color: var(--text-muted); font-size: 0.9rem;">Selecione <strong>Renovar</strong> em um jogador na tabela ao lado.</div>
-                    <div id="renewal-active-panel" class="hidden">
-                        <div style="background:#0f172a; padding:12px; border-radius:8px; border:1px solid #334155; margin-bottom:12px;" id="renewal-player-summary"></div>
-                        <div class="grid-2">
-                            <div><label>Novo Salário (€ Mil/mês)</label><input type="number" id="renew-wage" step="5" min="5"></div>
-                            <div><label>Duração (Anos)</label><input type="number" id="renew-years" value="4" min="1" max="6"></div>
-                        </div>
-                        <div class="grid-2">
-                            <div><label>Luvas (€ M - Sai do Caixa)</label><input type="number" id="renew-bonus" value="1.0" step="0.5" min="0"></div>
-                            <div><label>Nova Multa (€ M)</label><input type="number" id="renew-clause" step="1" min="1"></div>
-                        </div>
-                        <div id="renewal-feedback-box" style="font-size:0.86rem; margin-bottom:12px;"></div>
-                        <button type="button" class="btn-full" id="btn-submit-renewal">✍️ Propor Renovação</button>
-                    </div>
-                </div>
-            </div>
-        </div>
 
         <!-- ==================== ABA 8: ESTRUTURA ==================== -->
         <div id="section-structure" class="hidden">
@@ -1078,7 +1059,77 @@
         </div>
 
         <div id="section-transfers" class="hidden">
-            <div class="card"><h3>🔁 Transferências — propostas recebidas</h3><div id="offers-container"></div></div>
+            <div class="card">
+                <h3>🔁 Central de Transferências</h3>
+                <div class="transfer-subtabs">
+                    <button type="button" class="tab-btn active" id="transfer-tab-market" onclick="switchTransferTab('market')">Mercado / Busca</button>
+                    <button type="button" class="tab-btn" id="transfer-tab-progress" onclick="switchTransferTab('progress')">Em Andamento</button>
+                    <button type="button" class="tab-btn" id="transfer-tab-contracts" onclick="switchTransferTab('contracts')">Contratos</button>
+                    <button type="button" class="tab-btn" id="transfer-tab-history" onclick="switchTransferTab('history')">Histórico de Transferências</button>
+                </div>
+
+                <div id="transfer-panel-market" class="transfer-panel">
+                    <div class="transfer-grid">
+                        <div>
+                            <h4>Adicionar proposta de mercado</h4>
+                            <div class="grid-2">
+                                <div><label>Nome do jogador</label><input type="text" id="buy-player-name" value="João Silva"></div>
+                                <div><label>Clube detentor</label><input type="text" id="buy-club-name" value="Sporting CP"></div>
+                            </div>
+                            <div class="grid-4">
+                                <div><label>Posição</label><select id="buy-pos"><option>GOL</option><option>ZAG</option><option>LAT</option><option>VOL</option><option>MEI</option><option selected>ATA</option></select></div>
+                                <div><label>Idade</label><input type="number" id="buy-age" value="22" min="15" max="42"></div>
+                                <div><label>OVR</label><input type="number" id="buy-ovr" value="81" min="50" max="99"></div>
+                                <div><label>Valor (€ M)</label><input type="number" id="buy-value" value="25" min="0.5" step="0.5"></div>
+                            </div>
+                            <div class="grid-3">
+                                <div><label>Tipo</label><select id="buy-type"><option value="purchase">Compra definitiva</option><option value="loan">Empréstimo</option></select></div>
+                                <div><label>Taxa / salário (€ M ou mil/mês)</label><input type="number" id="buy-offer" value="22" min="0" step="0.5"></div>
+                                <div><label>Duração</label><select id="buy-years"><option value="1">1 ano</option><option value="2">2 anos</option><option value="3" selected>3 anos</option><option value="4">4 anos</option><option value="5">5 anos</option></select></div>
+                            </div>
+                            <div class="grid-3">
+                                <div><label>Salário mensal (€ mil)</label><input type="number" id="buy-wage" value="180" min="10" step="10"></div>
+                                <div><label>Bônus</label><input type="number" id="buy-bonus" value="1" min="0" step="0.2"></div>
+                                <div><label>Opção de compra</label><select id="buy-clause"><option value="0">Não</option><option value="1">Sim</option></select></div>
+                            </div>
+                            <button type="button" class="btn-full" onclick="sendOutgoingTransferOffer()">Enviar proposta</button>
+                        </div>
+                        <div>
+                            <h4>Propostas recebidas por seus jogadores</h4>
+                            <div id="offers-container"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="transfer-panel-progress" class="transfer-panel hidden">
+                    <div id="outgoing-negotiations-container"></div>
+                </div>
+
+                <div id="transfer-panel-contracts" class="transfer-panel hidden">
+                    <div class="grid-main">
+                        <div class="card">
+                            <h4>Contratos do Elenco & Vencimentos</h4>
+                            <div style="overflow-x:auto;"><table><thead><tr><th>Atleta</th><th>Felicidade</th><th>Empresário</th><th>Salário</th><th>Restante</th><th>Ação</th></tr></thead><tbody id="contracts-tbody"></tbody></table></div>
+                        </div>
+                        <div class="card" id="renewal-desk-card">
+                            <h4>🤝 Mesa de Renovação Contratual</h4>
+                            <div id="renewal-empty-msg" style="color: var(--text-muted); font-size: 0.9rem;">Selecione <strong>Renovar</strong> em um jogador na tabela.</div>
+                            <div id="renewal-active-panel" class="hidden">
+                                <div style="background:#0f172a;padding:12px;border-radius:8px;border:1px solid #334155;margin-bottom:12px;" id="renewal-player-summary"></div>
+                                <div class="grid-2"><div><label>Novo Salário (€ Mil/mês)</label><input type="number" id="renew-wage" step="5" min="5"></div><div><label>Duração (Anos)</label><input type="number" id="renew-years" value="4" min="1" max="6"></div></div>
+                                <div class="grid-2"><div><label>Luvas (€ M - Sai do Caixa)</label><input type="number" id="renew-bonus" value="1.0" step="0.5" min="0"></div><div><label>Nova Multa (€ M)</label><input type="number" id="renew-clause" step="1" min="1"></div></div>
+                                <div id="renewal-feedback-box" style="font-size:0.86rem;margin-bottom:12px;"></div>
+                                <button type="button" class="btn-full" id="btn-submit-renewal">✍️ Propor Renovação</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="transfer-panel-history" class="transfer-panel hidden">
+                    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;"><label style="margin:0;">Temporada</label><select id="transfer-history-season" style="width:auto;margin:0;" onchange="renderTransferHistory()"><option value="all">Todas</option></select></div>
+                    <div id="transfer-history-container"></div>
+                </div>
+            </div>
         </div>
 
         <!-- ==================== ABA 14: CUSTOMIZAÇÃO ==================== -->
@@ -1315,11 +1366,11 @@
 
     var HAPPINESS_LEVELS = [
         { level: 0, label: "Muito Infeliz", css: "hap-0", stayChanceBase: 0.04 },
-        { level: 1, label: "Infeliz", css: "hap-1", stayChanceBase: 0.12 },
-        { level: 2, label: "Normal", css: "hap-2", stayChanceBase: 0.28 },
-        { level: 3, label: "Feliz", css: "hap-3", stayChanceBase: 0.48 },
-        { level: 4, label: "Muito Feliz", css: "hap-4", stayChanceBase: 0.72 },
-        { level: 5, label: "Apaixonado", css: "hap-5", stayChanceBase: 0.90 }
+        { level: 20, label: "Infeliz", css: "hap-1", stayChanceBase: 0.12 },
+        { level: 40, label: "Normal", css: "hap-2", stayChanceBase: 0.28 },
+        { level: 70, label: "Feliz", css: "hap-3", stayChanceBase: 0.48 },
+        { level: 85, label: "Muito Feliz", css: "hap-4", stayChanceBase: 0.72 },
+        { level: 95, label: "Apaixonado", css: "hap-5", stayChanceBase: 0.90 }
     ];
 
     var MONTHS_PT = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
@@ -1357,7 +1408,7 @@
         trophies: [], competitions: [], editingCompetitionId: null,
         clubCategories: [], customClubs: [], editingCustomClubId: null, draftClubPlayers: [],
         scheduledMatches: [], activeScheduledMatchId: null, modalSelectedMatchId: null, renewingPlayerId: null,
-        squad: [], lineups: [], editingLineupId: null, matchesHistory: [], offers: [], feedLogs: [],
+        squad: [], lineups: [], editingLineupId: null, matchesHistory: [], offers: [], outgoingNegotiations: [], transferHistory: [], eventQueue: [], processedAlertKeys: [], feedLogs: [],
         activeNegotiation: null, nextId: 1
     };
 
@@ -1391,7 +1442,21 @@
     function formatDateObj(dObj) { var n = parseAnyDateSafe(dObj); return String(n.getDate()).padStart(2, '0') + " " + MONTHS_PT[n.getMonth()] + " " + n.getFullYear(); }
     function formatDateNumeric(dObj) { var n = parseAnyDateSafe(dObj); return String(n.getDate()).padStart(2, '0') + "/" + String(n.getMonth() + 1).padStart(2, '0') + "/" + n.getFullYear(); }
     function isSameDay(d1, d2) { return toDateKey(d1) === toDateKey(d2); }
-    function getHappinessInfo(lvl) { var idx = parseInt(lvl, 10); if (isNaN(idx) || idx < 0) idx = 0; if (idx > 5) idx = 5; return HAPPINESS_LEVELS[idx]; }
+    function normalizeHappiness(value) {
+        var n = parseInt(value, 10);
+        if (isNaN(n)) n = 70;
+        if (n >= 0 && n <= 5) n = [10, 30, 55, 75, 90, 98][n];
+        return Math.max(0, Math.min(100, n));
+    }
+    function getHappinessInfo(value) {
+        var n = normalizeHappiness(value);
+        if (n >= 95) return HAPPINESS_LEVELS[5];
+        if (n >= 85) return HAPPINESS_LEVELS[4];
+        if (n >= 70) return HAPPINESS_LEVELS[3];
+        if (n >= 40) return HAPPINESS_LEVELS[2];
+        if (n >= 20) return HAPPINESS_LEVELS[1];
+        return HAPPINESS_LEVELS[0];
+    }
     function escapeHtml(value) { return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 
     var OBJECTIVE_CATEGORIES = [
@@ -1514,8 +1579,11 @@
         var today = parseAnyDateSafe(game.date), html = "";
         for (var offset = 0; offset < 5; offset++) {
             var day = createSafeLocalDate(today.getFullYear(), today.getMonth(), today.getDate() + offset);
+            var disabled = day.getFullYear() > game.seasonYear || (day.getFullYear() === game.seasonYear && (day.getMonth() > 11));
+            var endOfSeason = day.getFullYear() === game.seasonYear && day.getMonth() === 11 && day.getDate() === 31;
             var match = game.scheduledMatches.find(function(item) { return isSameDay(parseAnyDateSafe(item.dateISO), day); });
-            var windowHtml = isMonthInTransferWindow(day.getMonth()) ? '<img src="' + TRANSFER_WINDOW_ICON_SRC + '" alt="Janela de transferência" title="Janela de transferência" style="width:20px;height:20px;">' : "";
+            var deadline = isTransferDeadlineDay(day);
+            var windowHtml = deadline ? '<span class="deadline-clock" title="Deadline Day">◷</span>' : (isMonthInTransferWindow(day.getMonth()) ? '<img src="' + TRANSFER_WINDOW_ICON_SRC + '" alt="Janela de transferência" title="Janela de transferência" style="width:20px;height:20px;">' : "");
             var eventHtml = "";
             if (match) {
                 var competition = game.competitions.find(function(c) { return String(c.id) === String(match.compId); });
@@ -1524,7 +1592,9 @@
                     '<div class="mini-calendar-event"><span class="cal-comp-icon" style="width:24px;height:24px;">' + renderCrestHtml(competition ? competition.logo : "", escapeHtml((competition ? competition.name : "CMP").slice(0, 3).toUpperCase())) + '</span><span>' + escapeHtml(competition ? competition.name : "Jogo") + '</span></div>' +
                     (match.played ? '<div style="font-size:0.72rem;color:#34d399;">' + escapeHtml(match.scoreText) + '</div>' : "");
             } else if (!windowHtml) eventHtml = '<span style="font-size:0.78rem;color:var(--text-muted);">Sem jogo</span>';
-            html += '<div class="mini-calendar-day' + (offset === 0 ? " today" : "") + (match ? " match" : "") + '"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>' + (offset === 0 ? "HOJE" : ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][day.getDay()]) + '</strong>' + windowHtml + '</div><span style="font-size:0.82rem;">' + formatDateObj(day) + '</span>' + eventHtml + '</div>';
+            var classes = "mini-calendar-day" + (offset === 0 ? " today" : "") + (match ? " match" : "") + (disabled ? " disabled-day" : "") + (endOfSeason ? " season-end" : "");
+            var clickAttr = endOfSeason ? ' onclick="document.getElementById(\'btn-open-season-modal\').click()" title="Abrir Fim de Temporada"' : "";
+            html += '<div class="' + classes + '"' + clickAttr + '><div style="display:flex;justify-content:space-between;align-items:center;"><strong>' + (offset === 0 ? "HOJE" : ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][day.getDay()]) + '</strong>' + windowHtml + '</div><span style="font-size:0.82rem;">' + formatDateObj(day) + '</span>' + eventHtml + '</div>';
         }
         box.innerHTML = html;
         var hint = document.getElementById("mini-calendar-hint");
@@ -2253,9 +2323,10 @@
 
     // ================= NAVEGAÇÃO & SAVE =================
     window.switchTab = function(tabName) {
-        ['club', 'standings', 'calendar', 'lineups', 'matches', 'medical', 'contracts', 'structure', 'trophies', 'objectives', 'history', 'news', 'transfers', 'custom'].forEach(function(t) {
-            document.getElementById('section-' + t).classList.add('hidden');
-            document.getElementById('tab-btn-' + t).classList.remove('active');
+        ['club', 'standings', 'calendar', 'lineups', 'matches', 'medical', 'structure', 'trophies', 'objectives', 'history', 'news', 'transfers', 'custom'].forEach(function(t) {
+            var section = document.getElementById('section-' + t), tab = document.getElementById('tab-btn-' + t);
+            if (section) section.classList.add('hidden');
+            if (tab) tab.classList.remove('active');
         });
         document.getElementById('section-' + tabName).classList.remove('hidden');
         document.getElementById('tab-btn-' + tabName).classList.add('active');
@@ -2266,13 +2337,12 @@
         else if (tabName === 'lineups') { renderLineupBuilderSelects(); renderSavedLineups(); }
         else if (tabName === 'matches') { populatePresetClubsDropdown('match-preset-club'); renderMatchCompetitionsSelector(); renderMatchLineupSelector(); renderMatchesHistory(); }
         else if (tabName === 'medical') renderMedicalAndSuspensionsTab();
-        else if (tabName === 'contracts') renderContractsTab();
         else if (tabName === 'structure') renderStructureTab();
         else if (tabName === 'trophies') renderTrophiesTab();
         else if (tabName === 'objectives') renderObjectives();
         else if (tabName === 'history') renderCareerHistory();
         else if (tabName === 'news') renderNewsInbox();
-        else if (tabName === 'transfers') renderOffers();
+        else if (tabName === 'transfers') { switchTransferTab(game.activeTransferTab || 'market'); renderOffers(); renderOutgoingNegotiations(); renderTransferHistory(); }
         else if (tabName === 'custom') { renderApiConfigInputs(); renderCompetitionsList(); renderCustomClubsCustomizationTab(); renderCompetitionTableAssociations(); }
     };
 
@@ -2294,7 +2364,9 @@
             youthLastProcessedMonth: game.youthLastProcessedMonth, youthNextGenerationMonth: game.youthNextGenerationMonth,
             youthNextGenerationDateISO: game.youthNextGenerationDateISO,
             scheduledMatches: game.scheduledMatches, squad: game.squad, lineups: game.lineups,
-            matchesHistory: game.matchesHistory, offers: game.offers, feedLogs: game.feedLogs, nextId: game.nextId
+            matchesHistory: game.matchesHistory, offers: game.offers, outgoingNegotiations: game.outgoingNegotiations,
+            transferHistory: game.transferHistory, eventQueue: game.eventQueue, processedAlertKeys: game.processedAlertKeys, activeTransferTab: game.activeTransferTab,
+            feedLogs: game.feedLogs, nextId: game.nextId
         };
     }
 
@@ -2353,7 +2425,13 @@
         game.competitionTableLinks = loaded.competitionTableLinks && typeof loaded.competitionTableLinks === "object" && !Array.isArray(loaded.competitionTableLinks)
             ? loaded.competitionTableLinks
             : {};
-        game.offers = Array.isArray(loaded.offers) ? loaded.offers : []; game.feedLogs = Array.isArray(loaded.feedLogs) ? loaded.feedLogs : [];
+        game.offers = Array.isArray(loaded.offers) ? loaded.offers : [];
+        game.outgoingNegotiations = Array.isArray(loaded.outgoingNegotiations) ? loaded.outgoingNegotiations : [];
+        game.transferHistory = Array.isArray(loaded.transferHistory) ? loaded.transferHistory : [];
+        game.eventQueue = Array.isArray(loaded.eventQueue) ? loaded.eventQueue : [];
+        game.processedAlertKeys = Array.isArray(loaded.processedAlertKeys) ? loaded.processedAlertKeys : [];
+        game.activeTransferTab = loaded.activeTransferTab || "market";
+        game.feedLogs = Array.isArray(loaded.feedLogs) ? loaded.feedLogs : [];
         game.lineups = Array.isArray(loaded.lineups) ? loaded.lineups : []; game.matchesHistory = Array.isArray(loaded.matchesHistory) ? loaded.matchesHistory : [];
         game.competitions = (Array.isArray(loaded.competitions) ? loaded.competitions : []).map(function(c) {
             return { id: c.id, name: c.name, logo: c.logo || "", yellowLimit: c.yellowLimit || 3, twoYellowBan: c.twoYellowBan || 1, directRedBan: c.directRedBan || 2 };
@@ -2412,7 +2490,9 @@
 
         game.squad = (Array.isArray(loaded.squad) ? loaded.squad : []).map(function(p, idx) {
             var val = typeof p.value === 'number' ? p.value : 5.0;
-            return { id: p.id || (game.nextId++), name: p.name || "Jogador", kitNumber: typeof p.kitNumber === 'number' ? p.kitNumber : (idx + 1), pos: p.pos || "ATA", age: typeof p.age === 'number' ? p.age : 22, ovr: typeof p.ovr === 'number' ? p.ovr : 75, staminaAttr: typeof p.staminaAttr === 'number' ? p.staminaAttr : 78, fitness: typeof p.fitness === 'number' ? p.fitness : 100, value: val, releaseClause: typeof p.releaseClause === 'number' ? p.releaseClause : Math.round(val * 2.5 * 2) / 2, contractYears: typeof p.contractYears === 'number' ? p.contractYears : 3, wage: typeof p.wage === 'number' ? p.wage : 120, agentProfile: p.agentProfile || "Profissional", happiness: typeof p.happiness === 'number' ? p.happiness : 3, hiddenGoals: typeof p.hiddenGoals === 'number' ? p.hiddenGoals : 0, hiddenAssists: typeof p.hiddenAssists === 'number' ? p.hiddenAssists : 0, hiddenMatches: typeof p.hiddenMatches === 'number' ? p.hiddenMatches : 0, injury: p.injury || null, compStats: p.compStats || {}, youthId: typeof p.youthId === "number" ? p.youthId : null, youthOrigin: p.youthOrigin === true, potInitial: typeof p.potInitial === "number" ? p.potInitial : undefined, potFinal: typeof p.potFinal === "number" ? p.potFinal : undefined, potentialsRevealed: p.potentialsRevealed === true };
+            var normalizedHappiness = normalizeHappiness(p.happiness);
+            var contractYears = typeof p.contractYears === 'number' ? p.contractYears : 3;
+            return { id: p.id || (game.nextId++), name: p.name || "Jogador", kitNumber: typeof p.kitNumber === 'number' ? p.kitNumber : (idx + 1), pos: p.pos || "ATA", age: typeof p.age === 'number' ? p.age : 22, ovr: typeof p.ovr === 'number' ? p.ovr : 75, staminaAttr: typeof p.staminaAttr === 'number' ? p.staminaAttr : 78, fitness: typeof p.fitness === 'number' ? p.fitness : 100, value: val, releaseClause: typeof p.releaseClause === 'number' ? p.releaseClause : Math.round(val * 2.5 * 2) / 2, contractYears: contractYears, contractEndYear: typeof p.contractEndYear === 'number' ? p.contractEndYear : game.seasonYear + contractYears - 1, wage: typeof p.wage === 'number' ? p.wage : 120, agentProfile: p.agentProfile || "Profissional", happiness: normalizedHappiness, hiddenGoals: typeof p.hiddenGoals === 'number' ? p.hiddenGoals : 0, hiddenAssists: typeof p.hiddenAssists === 'number' ? p.hiddenAssists : 0, hiddenMatches: typeof p.hiddenMatches === 'number' ? p.hiddenMatches : 0, injury: p.injury || null, compStats: p.compStats || {}, youthId: typeof p.youthId === "number" ? p.youthId : null, youthOrigin: p.youthOrigin === true, potInitial: typeof p.potInitial === "number" ? p.potInitial : undefined, potFinal: typeof p.potFinal === "number" ? p.potFinal : undefined, potentialsRevealed: p.potentialsRevealed === true };
         });
 
         if (game.lineups.length === 0 && game.squad.length >= 11) createDefaultLineupFromSquad();
@@ -2616,15 +2696,19 @@
         for (var day = 1; day <= daysInMonth; day++) {
             var cellDate = createSafeLocalDate(yNum, mIdx, day);
             var isToday = isSameDay(cellDate, game.date);
+            var outsideSeason = yNum !== game.seasonYear;
+            var seasonEnd = yNum === game.seasonYear && mIdx === 11 && day === 31;
             var fifaMatch = isDateInFifaPeriod(cellDate);
             var dayMatches = matchesByDay[day] || [];
             var firstMatch = dayMatches[0] || null;
 
-            var cls = 'cal-day-cell' + (isToday ? ' today' : '') + (fifaMatch ? ' fifa-day' : '') + (firstMatch ? ' clickable-match' : '');
-            var clickAttr = firstMatch ? ' onclick="openCalendarDayModal(' + firstMatch.id + ')" title="Clique para ver, editar ou remover a partida"' : (fifaMatch ? ' title="Data FIFA: ' + (fifaMatch.label || '') + '"' : '');
-            var transferWindowIconHtml = transferWindowMonth
+            var cls = 'cal-day-cell' + (isToday ? ' today' : '') + (fifaMatch ? ' fifa-day' : '') + (firstMatch ? ' clickable-match' : '') + (outsideSeason ? ' disabled-day' : '') + (seasonEnd ? ' season-end' : '');
+            var clickAttr = outsideSeason ? ' title="Fora da temporada vigente"' : (seasonEnd ? ' onclick="document.getElementById(\'btn-open-season-modal\').click()" title="Abrir Fim de Temporada"' : (firstMatch ? ' onclick="openCalendarDayModal(' + firstMatch.id + ')" title="Clique para ver, editar ou remover a partida"' : (fifaMatch ? ' title="Data FIFA: ' + (fifaMatch.label || '') + '"' : '')));
+            var transferWindowIconHtml = isTransferDeadlineDay(cellDate)
+                ? '<span class="deadline-clock cal-transfer-window-icon" title="Deadline Day">◷</span>'
+                : (transferWindowMonth
                 ? '<img class="cal-transfer-window-icon" src="' + TRANSFER_WINDOW_ICON_SRC + '" alt="Janela de transferência" title="Janela de transferência">'
-                : '';
+                : '');
 
             var venueIconHtml = '', compIconHtml = '', oppCrestHtml = '';
             if (firstMatch) {
@@ -2895,16 +2979,33 @@
 
     function renderMatchesHistory() { var box = document.getElementById('matches-history-container'); if (box) box.innerHTML = game.matchesHistory.length === 0 ? '<p style="color:var(--text-muted);">Sem partidas.</p>' : game.matchesHistory.map(function(r) { return '<div class="feed-item">' + r + '</div>'; }).join(''); }
 
-    function renderContractsTab() { document.getElementById('contracts-tbody').innerHTML = game.squad.map(function(p) { var hap = getHappinessInfo(p.happiness); return '<tr><td><span class="kit-num">#' + p.kitNumber + '</span><strong>' + p.name + '</strong></td><td><span class="hap-badge ' + hap.css + '">' + hap.label + '</span></td><td>' + p.agentProfile + '</td><td>€ ' + p.wage + ' mil</td><td>' + p.contractYears + 'a</td><td><button type="button" class="btn-blue" style="padding:4px 8px;font-size:0.75rem;" onclick="openRenewalDesk(' + p.id + ')">Renovar</button></td></tr>'; }).join(''); }
-    window.openRenewalDesk = function(playerId) { var p = game.squad.find(function(x) { return x.id === playerId; }); if (!p) return; game.renewingPlayerId = p.id; var hap = getHappinessInfo(p.happiness); document.getElementById('renewal-empty-msg').classList.add('hidden'); document.getElementById('renewal-active-panel').classList.remove('hidden'); document.getElementById('renewal-feedback-box').innerHTML = ''; document.getElementById('renewal-player-summary').innerHTML = '<strong>#' + p.kitNumber + ' ' + p.name + '</strong> (' + p.pos + ', ' + p.age + 'a, ' + p.ovr + ' OVR) — <span class="hap-badge ' + hap.css + '">' + hap.label + '</span>'; document.getElementById('renew-wage').value = p.happiness === 5 ? Math.max(20, Math.round((p.wage * 0.88) / 5) * 5) : Math.round((p.wage * 1.15) / 5) * 5; document.getElementById('renew-years').value = p.age >= 31 ? 2 : 4; document.getElementById('renew-bonus').value = p.happiness === 5 ? 0 : 1.0; document.getElementById('renew-clause').value = Math.max(p.releaseClause || 15, Math.round(p.value * 2.5)); };
+    function getContractMonthsRemaining(p) {
+        var endYear = typeof p.contractEndYear === 'number' ? p.contractEndYear : game.seasonYear + Math.max(0, p.contractYears || 0) - 1;
+        var months = (endYear - game.date.getFullYear()) * 12 + (11 - game.date.getMonth());
+        return Math.max(0, months);
+    }
+    function getContractMonthsText(p) {
+        var months = getContractMonthsRemaining(p);
+        var years = Math.floor(months / 12), rest = months % 12;
+        return (years ? years + "a " : "") + rest + "m";
+    }
+    function renderContractsTab() { document.getElementById('contracts-tbody').innerHTML = game.squad.map(function(p) { var hap = getHappinessInfo(p.happiness); return '<tr><td><span class="kit-num">#' + p.kitNumber + '</span><strong>' + p.name + '</strong></td><td><span class="hap-badge ' + hap.css + '">' + hap.label + ' (' + normalizeHappiness(p.happiness) + ')</span></td><td>' + p.agentProfile + '</td><td>€ ' + p.wage + ' mil</td><td>' + getContractMonthsText(p) + '</td><td><button type="button" class="btn-blue" style="padding:4px 8px;font-size:0.75rem;" onclick="openRenewalDesk(' + p.id + ')">Renovar</button></td></tr>'; }).join(''); }
+    window.openRenewalDesk = function(playerId) { var p = game.squad.find(function(x) { return x.id === playerId; }); if (!p) return; game.renewingPlayerId = p.id; var hap = getHappinessInfo(p.happiness); document.getElementById('renewal-empty-msg').classList.add('hidden'); document.getElementById('renewal-active-panel').classList.remove('hidden'); document.getElementById('renewal-feedback-box').innerHTML = ''; document.getElementById('renewal-player-summary').innerHTML = '<strong>#' + p.kitNumber + ' ' + p.name + '</strong> (' + p.pos + ', ' + p.age + 'a, ' + p.ovr + ' OVR) — <span class="hap-badge ' + hap.css + '">' + hap.label + '</span>'; document.getElementById('renew-wage').value = normalizeHappiness(p.happiness) >= 95 ? Math.max(20, Math.round((p.wage * 0.88) / 5) * 5) : Math.round((p.wage * 1.15) / 5) * 5; document.getElementById('renew-years').value = p.age >= 31 ? 2 : 4; document.getElementById('renew-bonus').value = normalizeHappiness(p.happiness) >= 95 ? 0 : 1.0; document.getElementById('renew-clause').value = Math.max(p.releaseClause || 15, Math.round(p.value * 2.5)); };
 
     function submitContractRenewal() {
         var p = game.squad.find(function(x) { return x.id === game.renewingPlayerId; }); if (!p) return;
         var newWage = parseNum(document.getElementById('renew-wage').value, p.wage), newYears = parseInt(document.getElementById('renew-years').value, 10) || 3, signBonus = parseNum(document.getElementById('renew-bonus').value, 0), newClause = parseNum(document.getElementById('renew-clause').value, p.releaseClause);
         if (signBonus > game.budget) return alert("Saldo insuficiente.");
-        var perfF = p.agentProfile === 'Mercenário' ? 1.38 : (p.agentProfile === 'Liberal' ? 1.02 : 1.15), ageF = p.age <= 22 ? 1.12 : (p.age >= 32 ? 0.88 : 1.0), hapF = p.happiness === 5 ? 0.78 : (p.happiness === 4 ? 0.92 : (p.happiness === 3 ? 1.0 : (p.happiness === 2 ? 1.12 : (p.happiness === 1 ? 1.25 : 1.40))));
+        var hp = normalizeHappiness(p.happiness);
+        var perfF = p.agentProfile === 'Mercenário' ? 1.38 : (p.agentProfile === 'Liberal' ? 1.02 : 1.15), ageF = p.age <= 22 ? 1.12 : (p.age >= 32 ? 0.88 : 1.0), hapF = hp >= 95 ? 0.78 : (hp >= 85 ? 0.92 : (hp >= 70 ? 1.0 : (hp >= 40 ? 1.12 : (hp >= 20 ? 1.25 : 1.40))));
         var minWage = p.wage * perfF * ageF * hapF, fb = document.getElementById('renewal-feedback-box');
-        if ((newWage + signBonus * 12) >= minWage) { game.budget = Math.round((game.budget - signBonus) * 100) / 100; p.wage = newWage; p.contractYears = newYears; p.releaseClause = newClause; if (p.happiness < 5 && newWage >= p.wage) p.happiness = Math.min(5, p.happiness + 1); saveGameToLocalStorage(); updateAllUI(); renderContractsTab(); fb.innerHTML = '<div style="background:rgba(16,185,129,0.15);border:1px solid #10b981;color:#34d399;padding:10px;border-radius:6px;">✅ Renovação assinada!</div>'; }
+        if ((newWage + signBonus * 12) >= minWage) {
+            var waitDays = 3 + Math.floor(Math.random() * 5);
+            var due = createSafeLocalDate(game.date.getFullYear(), game.date.getMonth(), game.date.getDate() + waitDays);
+            game.eventQueue.push({ id: game.nextId++, type: "renewal", dueDateISO: due.toISOString(), playerId: p.id, wage: newWage, years: newYears, signBonus: signBonus, clause: newClause });
+            fb.innerHTML = '<div style="background:rgba(59,130,246,0.15);border:1px solid #3b82f6;color:#93c5fd;padding:10px;border-radius:6px;">⏳ Resposta prevista para ' + formatDateObj(due) + '.</div>';
+            saveGameToLocalStorage();
+        }
         else fb.innerHTML = '<div class="alert-box">⚠️ Pedida mínima estimada: <strong>€ ' + (Math.ceil(minWage / 5) * 5) + ' mil/mês</strong>.</div>';
     }
 
@@ -3219,6 +3320,12 @@
     }
 
     function isTransferWindowOpen() { return isMonthInTransferWindow(parseAnyDateSafe(game.date).getMonth()); }
+    function isTransferDeadlineDay(day) {
+        day = parseAnyDateSafe(day);
+        if (!isMonthInTransferWindow(day.getMonth())) return false;
+        var lastDay = createSafeLocalDate(day.getFullYear(), day.getMonth() + 1, 0).getDate();
+        return day.getDate() === lastDay;
+    }
     function isPlayerSuspendedAnywhere(p) { return p.compStats && Object.keys(p.compStats).some(function(k) { return p.compStats[k] && p.compStats[k].suspendedMatches > 0; }); }
 
     function updateAllUI() {
@@ -3249,12 +3356,12 @@
             document.getElementById('btn-banner-go-match').onclick = function() { openMatchRegistrationFromSchedule(todayMatch.id); };
         } else { dBadge.innerText = "Dia Sem Jogo"; dBadge.className = "window-badge day-status-free"; banner.classList.add('hidden'); }
 
-        renderMiniCalendar(); renderTransfermarktSquad(); renderOffers(); renderMainMenuStandingsWidget();
+        renderMiniCalendar(); renderTransfermarktSquad(); renderOffers(); renderOutgoingNegotiations(); renderTransferHistory(); renderMainMenuStandingsWidget();
         renderObjectives(); renderCareerHistory(); renderNewsInbox();
         var wList = document.getElementById('windows-list'); if (wList) wList.innerHTML = '<strong>Janelas:</strong> ' + game.windows.map(function(w) { return MONTHS_PT[w.startMonth] + "-" + MONTHS_PT[w.endMonth]; }).join(' | ');
     }
 
-    window.cyclePlayerHappiness = function(id) { var p = game.squad.find(function(x) { return x.id === id; }); if (p) { p.happiness = (p.happiness + 1) % 6; saveGameToLocalStorage(); updateAllUI(); } };
+    window.cyclePlayerHappiness = function(id) { var p = game.squad.find(function(x) { return x.id === id; }); if (p) { p.happiness = normalizeHappiness(p.happiness) >= 100 ? 0 : Math.min(100, normalizeHappiness(p.happiness) + 10); saveGameToLocalStorage(); updateAllUI(); } };
     window.editPlayerReleaseClause = function(id) { var p = game.squad.find(function(x) { return x.id === id; }); if (!p) return; var v = prompt("Nova Multa (€ M):", p.releaseClause); if (v !== null && parseNum(v, 0) > 0) { p.releaseClause = Math.round(parseNum(v, p.releaseClause) * 10) / 10; saveGameToLocalStorage(); updateAllUI(); } };
 
     function renderTransfermarktSquad() {
@@ -3277,7 +3384,8 @@
     function addPlayer() {
         var name = document.getElementById('add-p-name').value.trim(); if (!name) return alert("Digite o nome.");
         var val = parseNum(document.getElementById('add-p-val').value, 5);
-        game.squad.push({ id: game.nextId++, name: name, kitNumber: parseInt(document.getElementById('add-p-kit').value, 10) || 99, pos: document.getElementById('add-p-pos').value, age: parseNum(document.getElementById('add-p-age').value, 20), ovr: parseNum(document.getElementById('add-p-ovr').value, 75), staminaAttr: parseNum(document.getElementById('add-p-stamina').value, 78), fitness: 100, value: val, releaseClause: parseNum(document.getElementById('add-p-clause').value, val * 2.5), contractYears: parseInt(document.getElementById('add-p-years').value, 10) || 3, wage: parseNum(document.getElementById('add-p-wage').value, 100), agentProfile: document.getElementById('add-p-agent').value, happiness: parseInt(document.getElementById('add-p-hap').value, 10), hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {} });
+        var contractYears = parseInt(document.getElementById('add-p-years').value, 10) || 3;
+        game.squad.push({ id: game.nextId++, name: name, kitNumber: parseInt(document.getElementById('add-p-kit').value, 10) || 99, pos: document.getElementById('add-p-pos').value, age: parseNum(document.getElementById('add-p-age').value, 20), ovr: parseNum(document.getElementById('add-p-ovr').value, 75), staminaAttr: parseNum(document.getElementById('add-p-stamina').value, 78), fitness: 100, value: val, releaseClause: parseNum(document.getElementById('add-p-clause').value, val * 2.5), contractYears: contractYears, contractEndYear: game.seasonYear + contractYears - 1, wage: parseNum(document.getElementById('add-p-wage').value, 100), agentProfile: document.getElementById('add-p-agent').value, happiness: normalizeHappiness(document.getElementById('add-p-hap').value), hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {} });
         game.purchasesThisSeason = (game.purchasesThisSeason || 0) + 1;
         document.getElementById('add-p-name').value = ''; saveGameToLocalStorage(); updateAllUI();
     }
@@ -3326,10 +3434,13 @@
     function advanceDays(daysToAdvance) {
         var cur = parseAnyDateSafe(game.date);
         for (var d = 0; d < daysToAdvance; d++) {
+            if (cur.getFullYear() === game.seasonYear && cur.getMonth() === 11 && cur.getDate() === 31) break;
             cur = createSafeLocalDate(cur.getFullYear(), cur.getMonth(), cur.getDate() + 1);
             game.date = cur;
             checkDailyInjuryAndFitnessRecovery();
             processMonthlySystem();
+            processAsyncEventQueue();
+            processDecemberContractAlerts();
             processPendingSaleAction();
             if (isTransferWindowOpen() && game.squad.length > 0 && Math.random() < 0.38) generateCoherentOffer();
             var mt = getUnplayedMatchForDate(cur);
@@ -3343,6 +3454,197 @@
     }
 
     function simulateRandomWindowDays() { advanceDays(isTransferWindowOpen() ? (Math.floor(Math.random() * 6) + 3) : 10); }
+
+    window.switchTransferTab = function(tabName) {
+        game.activeTransferTab = tabName;
+        ["market","progress","contracts","history"].forEach(function(name) {
+            document.getElementById("transfer-panel-" + name).classList.toggle("hidden", name !== tabName);
+            document.getElementById("transfer-tab-" + name).classList.toggle("active", name === tabName);
+        });
+        if (tabName === "progress") renderOutgoingNegotiations();
+        if (tabName === "contracts") renderContractsTab();
+        if (tabName === "history") renderTransferHistory();
+    };
+
+    function scheduleEvent(type, dueDateISO, data) {
+        game.eventQueue.push(Object.assign({ id: game.nextId++, type: type, dueDateISO: dueDateISO.toISOString(), seasonYear: game.seasonYear }, data || {}));
+    }
+
+    function processAsyncEventQueue() {
+        if (!Array.isArray(game.eventQueue)) game.eventQueue = [];
+        var now = parseAnyDateSafe(game.date);
+        var remaining = [];
+        game.eventQueue.forEach(function(event) {
+            if (parseAnyDateSafe(event.dueDateISO) > now) { remaining.push(event); return; }
+            if (event.type === "renewal") {
+                var p = game.squad.find(function(item) { return item.id === event.playerId; });
+                if (p) {
+                    var accepted = (event.wage + (event.signBonus || 0) * 12) >= p.wage * 1.12;
+                    if (accepted) {
+                        game.budget = Math.max(0, Math.round((game.budget - (event.signBonus || 0)) * 100) / 100);
+                        p.wage = event.wage; p.contractYears = event.years; p.contractEndYear = game.seasonYear + event.years - 1; p.releaseClause = event.clause;
+                        p.happiness = Math.min(100, normalizeHappiness(p.happiness) + 10);
+                        addEmail(p.name, normalizeClubKey(p.name).replace(/_/g, "") + "@gmail.com", "Proposta aceita", "Fala, tudo bem? Conversei com meu empresário e aceitamos a proposta de renovação.");
+                    } else {
+                        addEmail(p.name, normalizeClubKey(p.name).replace(/_/g, "") + "@gmail.com", "Proposta recusada", "Analisamos a proposta e não podemos aceitá-la. Estamos abertos a contraofertas.");
+                    }
+                }
+            } else if (event.type === "purchase_stage1") {
+                var deal = game.outgoingNegotiations.find(function(item) { return item.id === event.dealId; });
+                if (deal) {
+                    var ratio = deal.offer / deal.targetValue;
+                    if (ratio >= 0.92) {
+                        deal.stage = "player"; deal.status = "Negocie o contrato";
+                        deal.dueDateISO = null;
+                        addEmail(deal.clubName, normalizeClubKey(deal.clubName).replace(/_/g,"") + "@gmail.com", "Proposta aceita", "Concordamos com a proposta por " + deal.playerName + ". Agora você pode negociar diretamente com o atleta.");
+                    } else {
+                        deal.status = "Recusada"; deal.stage = "closed"; deal.cooldownUntil = createSafeLocalDate(now.getFullYear(), now.getMonth(), now.getDate() + 30).toISOString();
+                        addEmail(deal.clubName, normalizeClubKey(deal.clubName).replace(/_/g,"") + "@gmail.com", "Proposta recusada", "A quantia oferecida por " + deal.playerName + " está abaixo do valor exigido.");
+                    }
+                }
+            } else if (event.type === "purchase_player") {
+                var playerDeal = game.outgoingNegotiations.find(function(item) { return item.id === event.dealId; });
+                if (playerDeal) {
+                    var wageRatio = event.wage / playerDeal.demandWage;
+                    if (wageRatio >= 0.96 && event.years >= playerDeal.demandYears - 1) {
+                        completeIncomingPlayer(playerDeal, "Compra");
+                        playerDeal.status = "Concluída"; playerDeal.stage = "closed";
+                    } else {
+                        playerDeal.status = "Negociação aberta"; playerDeal.stage = "player"; playerDeal.counter = { wage: playerDeal.demandWage, years: playerDeal.demandYears };
+                        addEmail(playerDeal.playerName, normalizeClubKey(playerDeal.playerName).replace(/_/g,"") + "@gmail.com", "Contraproposta recebida", "Gostaríamos de salário de € " + playerDeal.demandWage + " mil/mês por " + playerDeal.demandYears + " anos.");
+                    }
+                }
+            } else if (event.type === "loan") {
+                var loanDeal = game.outgoingNegotiations.find(function(item) { return item.id === event.dealId; });
+                if (loanDeal) {
+                    var acceptedLoan = !loanDeal.purchaseOption || Math.random() < 0.65;
+                    if (acceptedLoan) {
+                        completeIncomingPlayer(loanDeal, "Empréstimo");
+                        loanDeal.status = "Concluída"; loanDeal.stage = "closed";
+                    } else {
+                        loanDeal.status = "Recusada"; loanDeal.stage = "closed";
+                        addEmail(loanDeal.clubName, normalizeClubKey(loanDeal.clubName).replace(/_/g,"") + "@gmail.com", "Proposta recusada", "Não temos interesse em emprestar " + loanDeal.playerName + " neste momento.");
+                    }
+                }
+            }
+        });
+        game.eventQueue = remaining;
+        saveGameToLocalStorage();
+        renderOutgoingNegotiations();
+        renderOffers();
+        renderContractsTab();
+        updateAllUI();
+    }
+
+    function processDecemberContractAlerts() {
+        var d = parseAnyDateSafe(game.date);
+        if (d.getMonth() !== 11 || d.getDate() % 7 !== 1) return;
+        var key = "contract-alert-" + toDateKey(d);
+        if (game.processedAlertKeys && game.processedAlertKeys.indexOf(key) >= 0) return;
+        var expiring = game.squad.filter(function(p) { return typeof p.contractEndYear === "number" ? p.contractEndYear === d.getFullYear() : getContractMonthsRemaining(p) === 0; });
+        if (!expiring.length) return;
+        if (!Array.isArray(game.processedAlertKeys)) game.processedAlertKeys = [];
+        game.processedAlertKeys.push(key);
+        var names = expiring.slice(0, 6).map(function(p) { return p.name; });
+        if (expiring.length > 6) names.push("e mais " + (expiring.length - 6) + " jogadores adicionais.");
+        var aux = game.structure.staff.find(function(s) { return s.role && s.role.toLowerCase().indexOf("auxiliar") >= 0 && s.name; });
+        addEmail(aux ? aux.name : "Auxiliar Técnico", "comissao@" + normalizeClubKey(game.clubName).replace(/_/g,"") + ".com", "Jogadores em fim de contrato", "Chefe,\n\nOs jogadores abaixo estão em fim de contrato:\n\n" + names.join("\n"));
+    }
+
+    window.sendOutgoingTransferOffer = function() {
+        if (!isTransferWindowOpen()) return alert("A janela de transferências está fechada.");
+        var type = document.getElementById("buy-type").value;
+        var playerName = document.getElementById("buy-player-name").value.trim() || "Jogador";
+        var clubName = document.getElementById("buy-club-name").value.trim() || "Clube";
+        var value = parseNum(document.getElementById("buy-value").value, 10);
+        var offer = parseNum(document.getElementById("buy-offer").value, value * 0.85);
+        var wage = parseNum(document.getElementById("buy-wage").value, 180);
+        var bonus = parseNum(document.getElementById("buy-bonus").value, 1);
+        var years = parseInt(document.getElementById("buy-years").value, 10) || 3;
+        var age = parseInt(document.getElementById("buy-age").value, 10) || 22;
+        var ovr = parseInt(document.getElementById("buy-ovr").value, 10) || 75;
+        var pos = document.getElementById("buy-pos").value;
+        var purchaseOption = document.getElementById("buy-clause").value === "1";
+        var deal = { id: game.nextId++, type: type, playerName: playerName, clubName: clubName, player: { name: playerName, age: age, ovr: ovr, pos: pos, value: value, wage: wage, agentProfile: "Profissional" }, targetValue: value * (age <= 21 ? 1.2 : 1.0), offer: offer, wage: wage, bonus: bonus, years: years, purchaseOption: purchaseOption, demandWage: Math.round(wage * 1.2 / 5) * 5, demandYears: age >= 29 ? 2 : 4, stage: type === "loan" ? "club" : "club", status: "Aguardando clube", seasonYear: game.seasonYear };
+        game.outgoingNegotiations.push(deal);
+        var now = parseAnyDateSafe(game.date);
+        var wait = type === "loan" ? 1 + Math.floor(Math.random() * 3) : 3 + Math.floor(Math.random() * 6);
+        var due = createSafeLocalDate(now.getFullYear(), now.getMonth(), now.getDate() + wait);
+        scheduleEvent(type === "loan" ? "loan" : "purchase_stage1", due, { dealId: deal.id });
+        addEmail(clubName, normalizeClubKey(clubName).replace(/_/g,"") + "@gmail.com", type === "loan" ? "Proposta de empréstimo enviada" : "Proposta de compra enviada", "A proposta por " + playerName + " foi registrada. Resposta prevista para " + formatDateObj(due) + ".");
+        saveGameToLocalStorage();
+        switchTransferTab("progress");
+        renderOutgoingNegotiations();
+    };
+
+    function completeIncomingPlayer(deal, transferType) {
+        var p = deal.player;
+        var alreadyOwned = game.squad.some(function(item) { return item.name.toLowerCase() === p.name.toLowerCase(); });
+        if (alreadyOwned) return;
+        var contractYears = transferType === "Empréstimo" ? parseInt(deal.years, 10) || 1 : parseInt(deal.years, 10) || 3;
+        var player = { id: game.nextId++, name: p.name, kitNumber: 99, pos: p.pos || "ATA", age: p.age || 22, ovr: p.ovr || 75, staminaAttr: 78, fitness: 100, value: p.value || 10, releaseClause: Math.round((p.value || 10) * 2.5 * 2) / 2, contractYears: contractYears, contractEndYear: transferType === "Empréstimo" ? game.seasonYear + contractYears - 1 : game.seasonYear + contractYears - 1, wage: deal.wage || p.wage || 120, agentProfile: p.agentProfile || "Profissional", happiness: 75, hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {}, loan: transferType === "Empréstimo" ? { originClub: deal.clubName, purchaseOption: deal.purchaseOption, endYear: game.seasonYear + contractYears - 1 } : null };
+        game.squad.push(player);
+        game.purchasesThisSeason = (game.purchasesThisSeason || 0) + 1;
+        if (transferType === "Compra") game.budget = Math.max(0, Math.round((game.budget - (deal.offer || 0)) * 100) / 100);
+        game.transferHistory.push({ id: game.nextId++, seasonYear: game.seasonYear, dateISO: parseAnyDateSafe(game.date).toISOString(), direction: "arrival", player: p.name, club: deal.clubName, type: transferType, value: transferType === "Compra" ? (deal.offer || 0) : 0 });
+        addFeed("🤝 <strong>" + p.name + "</strong> chegou por " + transferType.toLowerCase() + ".");
+        addEmail(p.name, normalizeClubKey(p.name).replace(/_/g,"") + "@gmail.com", "Contrato assinado", "Estou pronto para vestir a camisa do " + game.clubName + "!");
+    }
+
+    window.submitPlayerContractTerms = function(dealId) {
+        var deal = game.outgoingNegotiations.find(function(item) { return item.id === dealId; });
+        if (!deal || deal.stage !== "player") return;
+        var wage = parseNum(document.getElementById("deal-wage-" + dealId).value, deal.wage);
+        var years = parseInt(document.getElementById("deal-years-" + dealId).value, 10) || deal.years;
+        var now = parseAnyDateSafe(game.date);
+        var due = createSafeLocalDate(now.getFullYear(), now.getMonth(), now.getDate() + 2 + Math.floor(Math.random() * 4));
+        deal.status = "Aguardando resposta do jogador";
+        deal.stage = "player_pending";
+        scheduleEvent("purchase_player", due, { dealId: deal.id, wage: wage, years: years });
+        saveGameToLocalStorage();
+        renderOutgoingNegotiations();
+    };
+
+    window.acceptPlayerCounter = function(dealId) {
+        var deal = game.outgoingNegotiations.find(function(item) { return item.id === dealId; });
+        if (!deal || !deal.counter) return;
+        deal.wage = deal.counter.wage; deal.years = deal.counter.years;
+        completeIncomingPlayer(deal, "Compra");
+        deal.status = "Concluída"; deal.stage = "closed";
+        saveGameToLocalStorage();
+        renderOutgoingNegotiations();
+    };
+
+    function renderOutgoingNegotiations() {
+        var box = document.getElementById("outgoing-negotiations-container");
+        if (!box) return;
+        var deals = game.outgoingNegotiations || [];
+        box.innerHTML = deals.length ? deals.map(function(deal) {
+            var stageHtml = "";
+            if (deal.stage === "player") {
+                stageHtml = '<div class="grid-3"><div><label>Salário (€ mil/mês)</label><input type="number" id="deal-wage-' + deal.id + '" value="' + deal.wage + '" min="10"></div><div><label>Duração</label><select id="deal-years-' + deal.id + '"><option value="1">1 ano</option><option value="2">2 anos</option><option value="3" selected>3 anos</option><option value="4">4 anos</option><option value="5">5 anos</option></select></div><div><label>&nbsp;</label><button type="button" class="btn-full" onclick="submitPlayerContractTerms(' + deal.id + ')">Enviar contrato</button></div></div>';
+            } else if (deal.counter) {
+                stageHtml = '<div style="margin-top:8px;"><strong>Contraproposta:</strong> € ' + deal.counter.wage + ' mil/mês por ' + deal.counter.years + ' anos. <button type="button" class="btn-blue" onclick="acceptPlayerCounter(' + deal.id + ')">Aceitar</button></div>';
+            }
+            return '<div class="transfer-deal-card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><strong>' + escapeHtml(deal.playerName) + '</strong><span class="window-badge window-open">' + escapeHtml(deal.status) + '</span></div><div style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">' + escapeHtml(deal.clubName) + ' • ' + (deal.type === "loan" ? "Empréstimo" : "Compra") + ' • € ' + deal.offer + 'M</div>' + stageHtml + '</div>';
+        }).join("") : '<p style="color:var(--text-muted);">Nenhuma negociação em andamento.</p>';
+    }
+
+    function renderTransferHistory() {
+        var select = document.getElementById("transfer-history-season");
+        var container = document.getElementById("transfer-history-container");
+        if (!container) return;
+        var seasons = ["all"].concat(Array.from(new Set((game.transferHistory || []).map(function(t) { return String(t.seasonYear); }))).sort().reverse());
+        if (select) {
+            var current = select.value || "all";
+            select.innerHTML = '<option value="all"' + (current === "all" ? " selected" : "") + '>Todas</option>' + seasons.filter(function(s) { return s !== "all"; }).map(function(s) { return '<option value="' + s + '"' + (current === s ? " selected" : "") + '>' + s + '</option>'; }).join("");
+        }
+        var filter = select ? select.value : "all";
+        var items = (game.transferHistory || []).filter(function(t) { return filter === "all" || String(t.seasonYear) === filter; });
+        container.innerHTML = items.length ? items.map(function(t) {
+            return '<div class="fixture-row"><div><strong>' + escapeHtml(t.player) + '</strong><div style="font-size:0.78rem;color:var(--text-muted);">' + (t.direction === "arrival" ? "Chegada" : "Saída") + ' • ' + escapeHtml(t.club) + ' • ' + escapeHtml(t.type) + '</div></div><div style="text-align:right;"><strong>€ ' + Number(t.value || 0).toFixed(1) + 'M</strong><div style="font-size:0.75rem;">' + formatDateNumeric(t.dateISO) + '</div></div></div>';
+        }).join("") : '<p style="color:var(--text-muted);">Nenhuma transferência registrada.</p>';
+    }
 
     function generateCoherentOffer() {
         if (game.squad.length === 0) return;
@@ -3425,6 +3727,11 @@
             dismissManager(score, dismissalReason);
             return;
         }
+        var expiring = game.squad.filter(function(p) { return getContractMonthsRemaining(p) === 0; });
+        expiring.forEach(function(p) {
+            addEmail(p.name, normalizeClubKey(p.name).replace(/_/g, "") + "@gmail.com", "Fim de contrato", p.name + " encerrou o vínculo e tornou-se agente livre.");
+        });
+        game.squad = game.squad.filter(function(p) { return getContractMonthsRemaining(p) > 0; });
         document.querySelectorAll('.season-rating-input').forEach(function(input) {
             var p = game.squad.find(function(x) { return x.id === parseInt(input.getAttribute('data-id'), 10); }); if (!p) return;
             var rating = Math.max(0, Math.min(10, parseNum(input.value, 7.0))), oldOvr = p.ovr; p.age += 1; p.contractYears = Math.max(0, (p.contractYears || 1) - 1);
@@ -3485,7 +3792,7 @@
     function scheduleSaleAction(action, demandFixed) {
         var neg = game.activeNegotiation;
         if (!neg || neg.isOver || game.pendingSaleAction) return;
-        var waitDays = Math.floor(Math.random() * 5) + 3;
+        var waitDays = action === "counter" ? 1 + Math.floor(Math.random() * 5) : (action === "accept" ? 1 : 1 + Math.floor(Math.random() * 5));
         var due = parseAnyDateSafe(game.date);
         due = createSafeLocalDate(due.getFullYear(), due.getMonth(), due.getDate() + waitDays);
         game.pendingSaleAction = { offerId: neg.offer.id, action: action, demandFixed: demandFixed, dueDateISO: due.toISOString() };
@@ -3516,8 +3823,8 @@
     function evaluatePlayerFinalDecision(off, clubAccepted) {
         var p = off.player, hap = getHappinessInfo(p.happiness);
         var stayProb = Math.max(0.03, Math.min(0.95, hap.stayChanceBase + (off.desireRole === 'rotation' ? 0.25 : (off.desireRole === 'star' ? -0.18 : 0)) - (off.buyer.prestige === 3 ? 0.12 : 0)));
-        if (Math.random() < stayProb) { if (clubAccepted && p.happiness >= 4) p.happiness = Math.max(0, p.happiness - 1); addSaleChat('player', '🗣️ <strong>' + p.name + ':</strong> "Decidi <strong>FICAR</strong> no ' + game.clubName + '!"'); addEmail(p.name, normalizeClubKey(p.name).replace(/_/g, "") + "@gmail.com", "Resposta de " + p.name, "Decidi ficar no " + game.clubName + "."); finishSaleNegotiation(false, 'system', 'Jogador permaneceu.'); }
-        else { addSaleChat('player', '🗣️ <strong>' + p.name + ':</strong> "Aceitei o contrato do ' + off.buyer.name + '!"'); addEmail(p.name, normalizeClubKey(p.name).replace(/_/g, "") + "@gmail.com", "Resposta de " + p.name, "Aceitei o contrato do " + off.buyer.name + "."); game.budget = Math.round((game.budget + off.fixed) * 10) / 10; window.removePlayer(p.id); addFeed("💰 <strong>" + p.name + "</strong> vendido ao <strong>" + off.buyer.name + "</strong> por € " + off.fixed + "M!"); finishSaleNegotiation(true, 'system', '✅ Transferência concluída!'); }
+        if (Math.random() < stayProb) { if (clubAccepted && normalizeHappiness(p.happiness) >= 85) p.happiness = Math.max(0, normalizeHappiness(p.happiness) - 10); addSaleChat('player', '🗣️ <strong>' + p.name + ':</strong> "Decidi <strong>FICAR</strong> no ' + game.clubName + '!"'); addEmail(p.name, normalizeClubKey(p.name).replace(/_/g, "") + "@gmail.com", "Resposta de " + p.name, "Decidi ficar no " + game.clubName + "."); finishSaleNegotiation(false, 'system', 'Jogador permaneceu.'); }
+        else { addSaleChat('player', '🗣️ <strong>' + p.name + ':</strong> "Aceitei o contrato do ' + off.buyer.name + '!"'); addEmail(p.name, normalizeClubKey(p.name).replace(/_/g, "") + "@gmail.com", "Resposta de " + p.name, "Aceitei o contrato do " + off.buyer.name + "."); game.budget = Math.round((game.budget + off.fixed) * 10) / 10; game.transferHistory.push({ id: game.nextId++, seasonYear: game.seasonYear, dateISO: parseAnyDateSafe(game.date).toISOString(), direction: "departure", player: p.name, club: off.buyer.name, type: "Venda", value: off.fixed }); window.removePlayer(p.id); addFeed("💰 <strong>" + p.name + "</strong> vendido ao <strong>" + off.buyer.name + "</strong> por € " + off.fixed + "M!"); finishSaleNegotiation(true, 'system', '✅ Transferência concluída!'); }
         saveGameToLocalStorage(); updateAllUI();
     }
 
@@ -3549,8 +3856,8 @@
     document.getElementById('btn-cancel-edited-sm').addEventListener('click', function() { document.getElementById('cal-day-edit-form').classList.add('hidden'); document.getElementById('cal-day-action-buttons').classList.remove('hidden'); });
     document.getElementById('btn-cal-modal-remove').addEventListener('click', removeMatchFromDayModal);
 
-    document.getElementById('btn-cal-prev-month').addEventListener('click', function() { game.viewMonth--; if (game.viewMonth < 0) { game.viewMonth = 11; game.viewYear--; } renderPhysicalCalendar(); });
-    document.getElementById('btn-cal-next-month').addEventListener('click', function() { game.viewMonth++; if (game.viewMonth > 11) { game.viewMonth = 0; game.viewYear++; } renderPhysicalCalendar(); });
+    document.getElementById('btn-cal-prev-month').addEventListener('click', function() { if (game.viewYear !== game.seasonYear) { game.viewYear = game.seasonYear; game.viewMonth = 11; } else if (game.viewMonth > 0) { game.viewMonth--; } renderPhysicalCalendar(); });
+    document.getElementById('btn-cal-next-month').addEventListener('click', function() { if (game.viewYear === game.seasonYear && game.viewMonth < 11) game.viewMonth++; renderPhysicalCalendar(); });
     document.getElementById('btn-cal-sync-today').addEventListener('click', function() { var nD = parseAnyDateSafe(game.date); game.viewMonth = nD.getMonth(); game.viewYear = nD.getFullYear(); renderPhysicalCalendar(); });
 
     document.getElementById('btn-create-category').addEventListener('click', createClubCategory);
