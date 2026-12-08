@@ -377,6 +377,40 @@
 
         .lineup-card { background: #0f172a; border: 1px solid #334155; border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
         .lineup-card.active-edit { border-color: var(--blue); border-left-color: var(--blue); background: rgba(59, 130, 246, 0.08); }
+        .formation-pitch {
+            position: relative; isolation: isolate; overflow: hidden; width: 100%; height: clamp(520px, 60vw, 620px); min-height: 520px;
+            border: 3px solid #a7f3d0; border-radius: 12px; margin: 10px 0 16px;
+            background: repeating-linear-gradient(90deg, rgba(255,255,255,0.035) 0 10%, transparent 10% 20%), linear-gradient(140deg, #287c3d, #176b35);
+        }
+        .formation-pitch::before { content: ""; position: absolute; z-index: -1; inset: 12px; border: 2px solid rgba(236,253,245,0.72); }
+        .formation-pitch::after { content: ""; position: absolute; z-index: -1; top: 50%; left: 12px; right: 12px; border-top: 2px solid rgba(236,253,245,0.72); }
+        .pitch-center-circle { position: absolute; z-index: -1; top: 50%; left: 50%; width: 18%; aspect-ratio: 1; transform: translate(-50%,-50%); border: 2px solid rgba(236,253,245,0.72); border-radius: 50%; }
+        .pitch-goal-area { position: absolute; z-index: -1; left: 34%; width: 32%; height: 9%; border: 2px solid rgba(236,253,245,0.72); }
+        .pitch-goal-area.top { top: 12px; border-top: 0; }
+        .pitch-goal-area.bottom { bottom: 12px; border-bottom: 0; }
+        .formation-player-slot {
+            position: absolute; z-index: 1; width: clamp(76px, 13%, 112px); transform: translate(-50%,-50%);
+            display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px;
+            color: #fff; text-align: center; background: rgba(15,23,42,0.78); border: 1px solid rgba(226,232,240,0.32); border-radius: 7px;
+        }
+        .formation-position { font-size: 0.64rem; font-weight: 800; letter-spacing: 0.04em; color: #d1fae5; }
+        .formation-shirt-image, .formation-shirt-placeholder { width: 32px; height: 35px; object-fit: contain; flex: 0 0 auto; }
+        .club-kit-preview { width: 56px; height: 64px; object-fit: contain; }
+        .formation-shirt-placeholder {
+            display: inline-flex; align-items: center; justify-content: center; padding-top: 5px;
+            color: #fff; font-size: 0.62rem; font-weight: 800; line-height: 1;
+            background: var(--kit-color, #334155); clip-path: polygon(28% 0, 40% 8%, 60% 8%, 72% 0, 100% 15%, 85% 40%, 76% 34%, 76% 100%, 24% 100%, 24% 34%, 15% 40%, 0 15%);
+        }
+        .formation-player-select { width: 100%; margin: 0; padding: 4px 3px; font-size: 0.66rem; }
+        .formation-player-rating { min-height: 0.8rem; color: #fde68a; font-size: 0.65rem; font-weight: 700; }
+        .formation-bench-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .formation-bench-grid label { margin-bottom: 0; }
+        .formation-bench-grid select { margin: 4px 0 0; }
+        @media (max-width: 760px) {
+            .formation-pitch { height: 720px; min-height: 720px; }
+            .formation-player-slot { width: clamp(72px, 21%, 96px); }
+            .formation-bench-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
         .category-block { background: rgba(15, 23, 42, 0.65); border: 1px solid #334155; border-radius: 8px; padding: 12px; margin-bottom: 14px; }
         .category-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 6px; margin-bottom: 10px; }
         .club-chip { display: flex; align-items: center; justify-content: space-between; background: #1e293b; border: 1px solid #334155; border-left: 5px solid var(--blue); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
@@ -416,8 +450,26 @@
         .mini-calendar-day.match { border-color: #f59e0b; }
         .mini-calendar-day.disabled-day { background: #1e293b; color: #64748b; opacity: 0.62; filter: grayscale(1); cursor: not-allowed; }
         .mini-calendar-day.season-end { border: 2px solid #f59e0b; background: rgba(245, 158, 11, 0.16); cursor: pointer; }
+        .mini-calendar.season-end-action {
+            position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center;
+            min-height: 150px; padding: 18px 22px; border-radius: 8px; cursor: pointer; color: #f8fafc;
+            background: linear-gradient(155deg, transparent 0 57%, rgba(132, 204, 22, 0.95) 57.2% 72%, transparent 72.2%),
+                linear-gradient(165deg, #32c4cf, #168fa8 72%, #147b93);
+        }
+        .mini-calendar.season-end-action::before {
+            content: ""; position: absolute; z-index: -1; inset: 0 0 0 40%;
+            background: linear-gradient(150deg, transparent 0 47%, rgba(255, 255, 255, 0.18) 47.2% 48%, transparent 48.2% 68%, rgba(255, 255, 255, 0.2) 68.2% 69%, transparent 69.2%);
+        }
+        .mini-calendar.season-end-action::after {
+            content: "⚽"; position: absolute; z-index: -1; right: 7%; top: 50%; transform: translateY(-50%) rotate(-12deg);
+            font-size: clamp(4rem, 11vw, 7rem); opacity: 0.9; filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.25));
+        }
+        .season-end-action:hover { filter: brightness(1.08); }
+        .season-end-banner-copy { display: flex; flex-direction: column; gap: 8px; }
+        .season-end-banner-title { margin: 0; font-size: clamp(1.2rem, 3vw, 1.7rem); letter-spacing: 0.03em; }
+        .season-end-banner-date { font-size: 0.95rem; font-weight: 600; }
         .cal-day-cell.disabled-day { background: #1e293b; opacity: 0.55; filter: grayscale(1); cursor: not-allowed; }
-        .cal-day-cell.season-end { border: 2px solid #f59e0b; background: rgba(245, 158, 11, 0.16); cursor: pointer; }
+        .cal-day-cell.season-end { border: 2px solid #f59e0b; background: rgba(245, 158, 11, 0.16); }
         .deadline-clock { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #f59e0b; color: #111827; font-size: 0.72rem; }
         .transfer-subtabs { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; }
         .transfer-panel { margin-top: 4px; }
@@ -558,7 +610,7 @@
 
         <div class="card" style="padding:14px;" aria-label="Calendário dos próximos cinco dias">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-                <div><h3 style="margin:0;">📅 Próximos cinco dias</h3><span style="font-size:0.78rem;color:var(--text-muted);">Clique no calendário para avançar um dia.</span></div>
+                <div><h3 style="margin:0;">📅 <span id="mini-calendar-title">Próximos cinco dias</span></h3><span id="mini-calendar-instruction" style="font-size:0.78rem;color:var(--text-muted);">Clique no calendário para avançar um dia.</span></div>
                 <span id="mini-calendar-hint" style="font-size:0.8rem;color:var(--text-muted);"></span>
             </div>
             <div id="mini-calendar-widget" class="mini-calendar" role="button" tabindex="0" title="Avançar um dia"></div>
@@ -812,13 +864,16 @@
                     <h3 id="lineup-form-title">📋 Criar Nova Escalação</h3>
                     <div class="grid-2">
                         <div><label>Nome da Escalação</label><input type="text" id="lineup-name" placeholder="Ex: Força Máxima (4-3-3)"></div>
+                        <div><label>Formação</label><select id="lineup-formation" onchange="onSavedLineupFormationChange()"></select></div>
+                    </div>
+                    <div class="grid-2">
                         <div style="display: flex; align-items: flex-end; padding-bottom: 10px;">
                             <button type="button" class="btn-blue btn-full" id="btn-auto-fill-lineup">⚡ Preencher Automático (Aptos & Físico)</button>
                         </div>
                     </div>
 
-                    <h4 style="color: #34d399; margin: 10px 0 8px 0; border-bottom: 1px solid #334155; padding-bottom: 4px;">🟢 11 Titulares</h4>
-                    <div class="grid-3" id="starters-inputs-container"></div>
+                    <h4 style="color: #34d399; margin: 10px 0 8px 0; border-bottom: 1px solid #334155; padding-bottom: 4px;">🟢 Titulares — escolha os jogadores no campo</h4>
+                    <div id="starters-inputs-container"></div>
 
                     <h4 style="color: #60a5fa; margin: 15px 0 8px 0; border-bottom: 1px solid #334155; padding-bottom: 4px;">🪑 Banco de Reservas (Até 9 vagas)</h4>
                     <div class="grid-3" id="bench-inputs-container"></div>
@@ -850,7 +905,7 @@
                     <div class="grid-3">
                         <div><label style="color: #fbbf24; font-weight: bold;">🏆 Competição</label><select id="match-comp-select" onchange="onMatchLineupOrCompChange()"></select></div>
                         <div><label>Adversário</label><input type="text" id="match-opp" placeholder="Ex: Flamengo"></div>
-                        <div><label>Mando</label><select id="match-venue-select"><option value="home">🏠 Casa</option><option value="away">✈️ Fora</option></select></div>
+                        <div><label>Mando</label><select id="match-venue-select" onchange="onMatchVenueChange()"><option value="home">🏠 Casa</option><option value="away">✈️ Fora</option></select></div>
                     </div>
 
                     <div class="grid-2">
@@ -860,7 +915,15 @@
 
                     <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid #334155; padding: 12px; border-radius: 8px; margin-bottom: 14px;">
                         <label style="color: #34d399; font-weight: bold;">1. Escalação Utilizada</label>
-                        <select id="match-lineup-select" onchange="onMatchLineupOrCompChange()"></select>
+                        <select id="match-lineup-select" onchange="onMatchLineupSelected()"></select>
+                        <button type="button" class="btn-blue" id="btn-edit-match-lineup" onclick="toggleMatchLineupEditor()">✏️ Ajustar formação, titulares e banco só para esta partida</button>
+                        <div id="match-lineup-editor" class="hidden" style="margin:10px 0;padding:10px;background:#0f172a;border:1px solid #334155;border-radius:8px;">
+                            <label>Formação desta partida</label>
+                            <select id="match-lineup-formation" onchange="onMatchLineupFormationChange()"></select>
+                            <div id="match-lineup-pitch"></div>
+                            <h4 style="color:#60a5fa;margin:12px 0 8px;">🪑 Banco desta partida (até 9)</h4>
+                            <div id="match-lineup-bench" class="formation-bench-grid"></div>
+                        </div>
                         <div id="match-alerts-box"></div>
                         <div id="match-starters-preview" style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 10px;"></div>
 
@@ -942,6 +1005,18 @@
                         <div class="grid-2">
                             <div><label>Manutenção CT (€ M/Temp)</label><input type="number" id="struct-ct-maint" value="1.2" step="0.1" min="0"></div>
                             <div><label>URL Escudo do Clube</label><input type="text" id="struct-club-crest" placeholder="https://..."></div>
+                        </div>
+                        <div class="grid-2">
+                            <div>
+                                <label>Uniforme titular — PNG (jogos em casa)</label>
+                                <input type="file" id="struct-home-kit-file" accept="image/png" onchange="handleClubKitUpload('home')">
+                                <div style="display:flex;align-items:center;gap:8px;"><img id="struct-home-kit-preview" class="club-kit-preview" alt="Uniforme titular atual" style="display:none;"><button type="button" class="btn-dark" onclick="removeClubKit('home')">Remover</button></div>
+                            </div>
+                            <div>
+                                <label>Uniforme reserva — PNG (jogos fora)</label>
+                                <input type="file" id="struct-away-kit-file" accept="image/png" onchange="handleClubKitUpload('away')">
+                                <div style="display:flex;align-items:center;gap:8px;"><img id="struct-away-kit-preview" class="club-kit-preview" alt="Uniforme reserva atual" style="display:none;"><button type="button" class="btn-dark" onclick="removeClubKit('away')">Remover</button></div>
+                            </div>
                         </div>
                         <button type="button" class="btn-full" id="btn-save-structure">💾 Salvar Estrutura</button>
                     </div>
@@ -1374,6 +1449,46 @@
     ];
 
     var MONTHS_PT = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+    var FORMATION_PRESETS = {
+        "4-3-3": [
+            { role: "PE", x: 18, y: 15 }, { role: "ATA", x: 50, y: 11 }, { role: "PD", x: 82, y: 15 },
+            { role: "MC", x: 25, y: 40 }, { role: "VOL", x: 50, y: 45 }, { role: "MC", x: 75, y: 40 },
+            { role: "LE", x: 12, y: 70 }, { role: "ZAG", x: 38, y: 74 }, { role: "ZAG", x: 62, y: 74 }, { role: "LD", x: 88, y: 70 },
+            { role: "GOL", x: 50, y: 92 }
+        ],
+        "4-4-2": [
+            { role: "ATA", x: 38, y: 15 }, { role: "ATA", x: 62, y: 15 },
+            { role: "ME", x: 13, y: 42 }, { role: "MC", x: 38, y: 44 }, { role: "MC", x: 62, y: 44 }, { role: "MD", x: 87, y: 42 },
+            { role: "LE", x: 12, y: 70 }, { role: "ZAG", x: 38, y: 74 }, { role: "ZAG", x: 62, y: 74 }, { role: "LD", x: 88, y: 70 },
+            { role: "GOL", x: 50, y: 92 }
+        ],
+        "4-2-3-1": [
+            { role: "ATA", x: 50, y: 12 },
+            { role: "ME", x: 18, y: 32 }, { role: "MEI", x: 50, y: 34 }, { role: "MD", x: 82, y: 32 },
+            { role: "VOL", x: 36, y: 53 }, { role: "VOL", x: 64, y: 53 },
+            { role: "LE", x: 12, y: 74 }, { role: "ZAG", x: 38, y: 77 }, { role: "ZAG", x: 62, y: 77 }, { role: "LD", x: 88, y: 74 },
+            { role: "GOL", x: 50, y: 93 }
+        ],
+        "4-1-3-2": [
+            { role: "ATA", x: 38, y: 13 }, { role: "ATA", x: 62, y: 13 },
+            { role: "ME", x: 15, y: 39 }, { role: "MEI", x: 50, y: 34 }, { role: "MD", x: 85, y: 39 },
+            { role: "VOL", x: 50, y: 56 },
+            { role: "LE", x: 12, y: 75 }, { role: "ZAG", x: 38, y: 78 }, { role: "ZAG", x: 62, y: 78 }, { role: "LD", x: 88, y: 75 },
+            { role: "GOL", x: 50, y: 93 }
+        ],
+        "3-5-2": [
+            { role: "ATA", x: 38, y: 15 }, { role: "ATA", x: 62, y: 15 },
+            { role: "ALA", x: 10, y: 42 }, { role: "MC", x: 30, y: 45 }, { role: "VOL", x: 50, y: 47 }, { role: "MC", x: 70, y: 45 }, { role: "ALA", x: 90, y: 42 },
+            { role: "ZAG", x: 25, y: 75 }, { role: "ZAG", x: 50, y: 77 }, { role: "ZAG", x: 75, y: 75 },
+            { role: "GOL", x: 50, y: 93 }
+        ],
+        "3-4-3": [
+            { role: "PE", x: 18, y: 15 }, { role: "ATA", x: 50, y: 11 }, { role: "PD", x: 82, y: 15 },
+            { role: "ALA", x: 13, y: 42 }, { role: "MC", x: 38, y: 45 }, { role: "MC", x: 62, y: 45 }, { role: "ALA", x: 87, y: 42 },
+            { role: "ZAG", x: 25, y: 75 }, { role: "ZAG", x: 50, y: 77 }, { role: "ZAG", x: 75, y: 75 },
+            { role: "GOL", x: 50, y: 93 }
+        ]
+    };
     var TRANSFER_WINDOW_ICON_SRC = "data:image/png;base64," +
         "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAABGPSURBVHhe7VtpcFRXdqaSmWQycZKqJJPJZCb78iNVTiZJebJNxVUpJ5nkx2Qmtgxo6VX9uvu1uqXu93qThFoSSEJCiH0d2xhjxsOODcYGY2Y84LEn7BjBIMQqgQ222YQwCMzJ992+LQkkbJGSJdnJqbrV2333vXvuOd/5zrm3x/2/jIJEo9FfKgqlfsMTiv+Owx/9qjuc/pJpZh7QP3+2pMBX9hVfJPmox4zXe4Lx9W4zvscdtDvQLrqCVrcraHe7A/Zld8B6G98dRL+XvWZiZnFJ0gHF/Lke5tMpLn/8TzGh94KxKjGik8QVqZCCUEomBBMy3h9Hs3WLy4RAQvLNpDjD5eIrmyR+9Me1tz1m4oA3nGrymam/1cN+esRtWo+ZmDxWWQKhuEyKpWVWulKWVlXJmtpq2TClRjairZtcLcszGZlXXik1dlrC4YQU+i3JMywphML80SrxhVPiLUm+TsswDOPz+hZjWzym7TLKKpUCDs1sEHlqOlqLyJJ7NPz24ZPT5eLCaXIY/V+Acuri5QLXkDyfJW5YRxCWURxKtsI6ivRtxq7AAqIGzNnA6r+7oKl3gsKWU4Zq2c/87eYT0+UWmvqOSsF3HXMbZTUspiySkMd8MXGVpCUYgyJKkts8gdhf6duNPXH5rVr6M036xvea1QSpiGOzp8qBlnrZ2Vyn2j68b5vVIO/Mb5QP0K/XStC/54lmuU2FPd0iVxdPk5frayWC8agIWpevJHUD1hDXtxxbAnSfQzAzSxKyoGKSVMZSEiyJizNgSz58fKJufO/Ad7SURFlS4cQmTPTknKnZyUMZN6EINiriyqJp8iwwgzhRAEANWRngQ2K1xxP/FX3r4ZFMJvNzeab5AON0cYn1h75Q4kG3" +
         "Gfum14z/h9MfK0BYM10Bq9ITtJuN0vInnAFrgr5UCRTwA/osMWAiHpRRQCE8Vy5SLsUANja+52oyUnjQJz+YVABIRU0GKG6bOlmtPhVBi1AuAkUQV6zSpLIGUykhudfliv2uvv39iTNo/Y0vnF7kNhPrXAF7G4BnlztoteH1LF4vYRI9MDX1wAYe2F9aoZp6j4cvidcIYvkHhpH8NT3kOChnaVm6XvXBtZ1u096I1ykER6dpf4vKdPrtf8Q9HgE/mOgOJiqg1BXuYPwo/FuFwkKERk4wCv+n+d+gFcBFrtNVoJCuxc3SkqqQR4ujEkB/byh53OEL/7F+hKELJr09Wt6gJhNAQ/yVAm+p5HvCMtFd0tsKPBEpKi4VWADNDqiMlYukeWOu9PmCcPhX9ZDjvJH0l32l6aC7JPVIoWX9sv76YwWW9zlfJPUQlFXvDSXaOTEngO/R4piUR1PSyoiirUGBKgCTofUxKIHPj2tOFBSHv6aHG5pgld1ag1LkK5Nk9TRZuGy1LHhmtSxZ9aL8YOOrsn7r6/LSjt2ybedB2XHgqOw8clrazl2WloXPSGFxGcKV1Z6Xl/fzeshhEacz8wVPSdKF52olocoPxCUf7rEKUYH4kI0cWWt4rjqTVQJdyYzvp/vqYYYmQO0Srj5eJRyvlt1HO+WiiJy5eku1zqs3paOrR05fviGnLl2Xkxc/kLPXbkvT3KegtCgtYI8eatglHA7/ojeUSoMDXC+G6/0XJkrTvwZXoCJoDVQCLYHuQEwA1V6rLx+6KCVAg0VYUfrhjv1tcvrKDTl6/srA9m6XUkTNtHlwCUvg8z/Sw3xiUoS4XxxK7aM10CWqrbSKClSCsgTgw/RkBYhTTEUHt9+K6kuHLu5ALOSLpLsLvBEAXbnsPXZGTly4NkAB7VDA8fe7pXxyiwDEqPHn9RCfqOTlmQ/AJdaZFvweE81ACbSEW9oluhAxYogODJFYxB4o4f6TKmcgtpuIXwjA+8nB" +
@@ -1384,7 +1499,7 @@
         "/XQK//4K93Agvs+CMl6GEloRrvg32csIcddUC1qX8LkTffa6Tft5r5mYapSk8u7YwPwsCf8oXRiwfqu4OPE1h7/8q2R70ej0MXPE5v+QjBv3P1WP53XmNyB+AAAAAElFTkSuQmCC";
 
     var game = {
-        clubName: "Meu Clube", clubColor: "#111827", clubCrest: "", budget: 15.0,
+        clubName: "Meu Clube", clubColor: "#111827", clubCrest: "", homeKitImage: "", awayKitImage: "", budget: 15.0,
         date: createSafeLocalDate(2026, 0, 1), viewMonth: 0, viewYear: 2026, seasonYear: 2026,
         managerName: "Treinador", clubStars: 3, boardStrictness: "normal", boardConfidence: 100,
         careerHistory: [], objectives: [], seasonBudgetBaseline: 15, purchasesThisSeason: 0,
@@ -1413,6 +1528,7 @@
     };
 
     var realtimeTimer = null;
+    var matchLineupDraft = null;
 
     function createSafeLocalDate(year, monthIndex, day) {
         return new Date(year, monthIndex, day, 12, 0, 0);
@@ -1577,6 +1693,21 @@
         var box = document.getElementById("mini-calendar-widget");
         if (!box) return;
         var today = parseAnyDateSafe(game.date), html = "";
+        var seasonEndToday = today.getFullYear() === game.seasonYear && today.getMonth() === 11 && today.getDate() === 31;
+        box.classList.toggle("season-end-action", seasonEndToday);
+        box.title = seasonEndToday ? "Abrir Fim de Temporada" : "Avançar um dia";
+        box.setAttribute("aria-label", seasonEndToday ? "Abrir Fim de Temporada" : "Avançar um dia");
+        var calendarTitle = document.getElementById("mini-calendar-title");
+        var calendarInstruction = document.getElementById("mini-calendar-instruction");
+        if (calendarTitle) calendarTitle.innerText = seasonEndToday ? "Último dia da temporada" : "Próximos cinco dias";
+        if (calendarInstruction) calendarInstruction.innerText = seasonEndToday ? "Clique no banner para abrir o balanço da temporada." : "Clique no calendário para avançar um dia.";
+        if (seasonEndToday) {
+            var weekdays = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+            box.innerHTML = '<div class="season-end-banner-copy"><h3 class="season-end-banner-title">FIM DE TEMPORADA</h3><span class="season-end-banner-date">' + weekdays[today.getDay()] + ", " + formatDateNumeric(today) + '</span><span>Clique para abrir o balanço da temporada</span></div>';
+            var seasonHint = document.getElementById("mini-calendar-hint");
+            if (seasonHint) seasonHint.innerText = "";
+            return;
+        }
         for (var offset = 0; offset < 5; offset++) {
             var day = createSafeLocalDate(today.getFullYear(), today.getMonth(), today.getDate() + offset);
             var disabled = day.getFullYear() > game.seasonYear || (day.getFullYear() === game.seasonYear && (day.getMonth() > 11));
@@ -1593,7 +1724,7 @@
                     (match.played ? '<div style="font-size:0.72rem;color:#34d399;">' + escapeHtml(match.scoreText) + '</div>' : "");
             } else if (!windowHtml) eventHtml = '<span style="font-size:0.78rem;color:var(--text-muted);">Sem jogo</span>';
             var classes = "mini-calendar-day" + (offset === 0 ? " today" : "") + (match ? " match" : "") + (disabled ? " disabled-day" : "") + (endOfSeason ? " season-end" : "");
-            var clickAttr = endOfSeason ? ' onclick="document.getElementById(\'btn-open-season-modal\').click()" title="Abrir Fim de Temporada"' : "";
+            var clickAttr = endOfSeason ? ' title="Último dia da temporada"' : "";
             html += '<div class="' + classes + '"' + clickAttr + '><div style="display:flex;justify-content:space-between;align-items:center;"><strong>' + (offset === 0 ? "HOJE" : ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][day.getDay()]) + '</strong>' + windowHtml + '</div><span style="font-size:0.82rem;">' + formatDateObj(day) + '</span>' + eventHtml + '</div>';
         }
         box.innerHTML = html;
@@ -1662,7 +1793,14 @@
                 opponentCrest: m.opponentCrest || vis.crest || "",
                 compId: m.compId || (game.competitions[0] ? game.competitions[0].id : 101),
                 played: !!m.played,
-                scoreText: m.scoreText || ""
+                scoreText: m.scoreText || "",
+                lineupSnapshot: m.lineupSnapshot && typeof m.lineupSnapshot === "object" ? {
+                    lineupId: m.lineupSnapshot.lineupId,
+                    name: m.lineupSnapshot.name || "",
+                    formation: normalizeFormation(m.lineupSnapshot.formation),
+                    starters: Array.isArray(m.lineupSnapshot.starters) ? m.lineupSnapshot.starters : [],
+                    bench: Array.isArray(m.lineupSnapshot.bench) ? m.lineupSnapshot.bench : []
+                } : null
             });
         }
         return normalized;
@@ -2364,6 +2502,7 @@
             youthLastProcessedMonth: game.youthLastProcessedMonth, youthNextGenerationMonth: game.youthNextGenerationMonth,
             youthNextGenerationDateISO: game.youthNextGenerationDateISO,
             scheduledMatches: game.scheduledMatches, squad: game.squad, lineups: game.lineups,
+            homeKitImage: game.homeKitImage, awayKitImage: game.awayKitImage,
             matchesHistory: game.matchesHistory, offers: game.offers, outgoingNegotiations: game.outgoingNegotiations,
             transferHistory: game.transferHistory, eventQueue: game.eventQueue, processedAlertKeys: game.processedAlertKeys, activeTransferTab: game.activeTransferTab,
             feedLogs: game.feedLogs, nextId: game.nextId
@@ -2432,7 +2571,16 @@
         game.processedAlertKeys = Array.isArray(loaded.processedAlertKeys) ? loaded.processedAlertKeys : [];
         game.activeTransferTab = loaded.activeTransferTab || "market";
         game.feedLogs = Array.isArray(loaded.feedLogs) ? loaded.feedLogs : [];
-        game.lineups = Array.isArray(loaded.lineups) ? loaded.lineups : []; game.matchesHistory = Array.isArray(loaded.matchesHistory) ? loaded.matchesHistory : [];
+        game.lineups = Array.isArray(loaded.lineups) ? loaded.lineups.filter(function(lin) { return lin && typeof lin === "object"; }).map(function(lin) {
+            return Object.assign({}, lin, {
+                formation: Object.prototype.hasOwnProperty.call(FORMATION_PRESETS, lin.formation) ? lin.formation : "4-3-3",
+                starters: Array.isArray(lin.starters) ? lin.starters.map(function(id) { var parsed = parseInt(id, 10); return isNaN(parsed) ? null : parsed; }) : [],
+                bench: Array.isArray(lin.bench) ? lin.bench.map(function(id) { var parsed = parseInt(id, 10); return isNaN(parsed) ? null : parsed; }) : []
+            });
+        }) : [];
+        game.matchesHistory = Array.isArray(loaded.matchesHistory) ? loaded.matchesHistory : [];
+        game.homeKitImage = typeof loaded.homeKitImage === "string" && loaded.homeKitImage.indexOf("data:image/png;base64,") === 0 ? loaded.homeKitImage : "";
+        game.awayKitImage = typeof loaded.awayKitImage === "string" && loaded.awayKitImage.indexOf("data:image/png;base64,") === 0 ? loaded.awayKitImage : "";
         game.competitions = (Array.isArray(loaded.competitions) ? loaded.competitions : []).map(function(c) {
             return { id: c.id, name: c.name, logo: c.logo || "", yellowLimit: c.yellowLimit || 3, twoYellowBan: c.twoYellowBan || 1, directRedBan: c.directRedBan || 2 };
         });
@@ -2481,7 +2629,7 @@
                 game.youthNextGenerationDateISO = addMonthsPreservingDay(game.date, 3).toISOString();
             }
         }
-        game.editingLineupId = null; game.editingCustomClubId = null; game.editingCompetitionId = null; game.draftClubPlayers = []; game.activeScheduledMatchId = null; game.modalSelectedMatchId = null; game.renewingPlayerId = null; game.activeNegotiation = null;
+        game.editingLineupId = null; game.editingCustomClubId = null; game.editingCompetitionId = null; game.draftClubPlayers = []; game.activeScheduledMatchId = null; game.modalSelectedMatchId = null; game.renewingPlayerId = null; game.activeNegotiation = null; matchLineupDraft = null;
         if (game.competitions.length === 0) createDefaultCompetitions();
         if (game.clubCategories.length === 0) createDefaultCategoriesAndClubs();
 
@@ -2516,7 +2664,7 @@
         var sorted = game.squad.slice().sort(function(a, b) { return b.ovr - a.ovr; });
         var starters = [], bench = [];
         sorted.forEach(function(p, idx) { if (idx < 11) starters.push(p.id); else if (idx < 20) bench.push(p.id); });
-        if (starters.length === 11) game.lineups.push({ id: game.nextId++, name: "Time Titular Principal", starters: starters, bench: bench });
+        if (starters.length === 11) game.lineups.push({ id: game.nextId++, name: "Time Titular Principal", formation: "4-3-3", starters: starters, bench: bench });
     }
 
     function createClub() {
@@ -2524,6 +2672,7 @@
         game.budget = parseNum(document.getElementById('init-club-budget').value, 15);
         game.clubColor = document.getElementById('init-club-color').value || "#111827";
         game.clubCrest = document.getElementById('init-club-crest').value.trim();
+        game.homeKitImage = ""; game.awayKitImage = "";
         game.managerName = document.getElementById('init-manager-name').value.trim() || "Treinador";
         game.clubStars = Math.max(1, Math.min(5, parseInt(document.getElementById('init-club-stars').value, 10) || 3));
         game.boardStrictness = document.getElementById('init-board-strictness').value || "normal";
@@ -2555,7 +2704,7 @@
             { id: 16, name: "David", kitNumber: 7, pos: "ATA", age: 29, ovr: 75, staminaAttr: 81, fitness: 100, value: 4.5, releaseClause: 14.0, contractYears: 3, wage: 130, agentProfile: "Profissional", happiness: 3, hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {} },
             { id: 17, name: "Pablo Vegetti", kitNumber: 99, pos: "ATA", age: 35, ovr: 79, staminaAttr: 73, fitness: 100, value: 2.5, releaseClause: 12.0, contractYears: 2, wage: 170, agentProfile: "Liberal", happiness: 5, hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {} }
         ];
-        game.nextId = 2000; game.lineups = []; game.matchesHistory = []; game.trophies = []; game.fifaPeriods = []; game.remoteTables = [];
+        game.nextId = 2000; game.lineups = []; game.matchesHistory = []; game.trophies = []; game.fifaPeriods = []; game.remoteTables = []; matchLineupDraft = null;
         game.lastPlayedCompName = null; game.lastPlayedCompId = null; game.competitionTableLinks = {};
         createDefaultCompetitions(); createDefaultCategoriesAndClubs(); createDefaultLineupFromSquad();
 
@@ -2703,7 +2852,7 @@
             var firstMatch = dayMatches[0] || null;
 
             var cls = 'cal-day-cell' + (isToday ? ' today' : '') + (fifaMatch ? ' fifa-day' : '') + (firstMatch ? ' clickable-match' : '') + (outsideSeason ? ' disabled-day' : '') + (seasonEnd ? ' season-end' : '');
-            var clickAttr = outsideSeason ? ' title="Fora da temporada vigente"' : (seasonEnd ? ' onclick="document.getElementById(\'btn-open-season-modal\').click()" title="Abrir Fim de Temporada"' : (firstMatch ? ' onclick="openCalendarDayModal(' + firstMatch.id + ')" title="Clique para ver, editar ou remover a partida"' : (fifaMatch ? ' title="Data FIFA: ' + (fifaMatch.label || '') + '"' : '')));
+            var clickAttr = outsideSeason ? ' title="Fora da temporada vigente"' : (firstMatch ? ' onclick="openCalendarDayModal(' + firstMatch.id + ')" title="Clique para ver, editar ou remover a partida"' : (seasonEnd ? ' title="Último dia da temporada"' : (fifaMatch ? ' title="Data FIFA: ' + (fifaMatch.label || '') + '"' : '')));
             var transferWindowIconHtml = isTransferDeadlineDay(cellDate)
                 ? '<span class="deadline-clock cal-transfer-window-icon" title="Deadline Day">◷</span>'
                 : (transferWindowMonth
@@ -2779,6 +2928,7 @@
         game.activeScheduledMatchId = sm.id; switchTab('matches');
         document.getElementById('match-comp-select').value = sm.compId; document.getElementById('match-opp').value = sm.opponent;
         document.getElementById('match-venue-select').value = sm.venue || 'home'; document.getElementById('scheduled-match-active-indicator').classList.remove('hidden');
+        if (!document.getElementById("match-lineup-editor").classList.contains("hidden")) renderMatchLineupEditor();
         onMatchLineupOrCompChange();
     };
 
@@ -2878,45 +3028,133 @@
     };
 
     function renderMatchCompetitionsSelector() { var sel = document.getElementById('match-comp-select'), cur = sel.value; sel.innerHTML = game.competitions.map(function(c) { return '<option value="' + c.id + '">' + c.name + '</option>'; }).join(''); if (cur) sel.value = cur; }
-    function renderMatchLineupSelector() { var sel = document.getElementById('match-lineup-select'); sel.innerHTML = game.lineups.length === 0 ? '<option value="">-- Crie uma escalação --</option>' : game.lineups.map(function(l) { return '<option value="' + l.id + '">' + l.name + '</option>'; }).join(''); onMatchLineupOrCompChange(); }
+    function getSelectedSavedLineup() {
+        return game.lineups.find(function(lineup) { return lineup.id === parseInt(document.getElementById("match-lineup-select").value, 10); }) || null;
+    }
+    function resetMatchLineupDraft() {
+        var lineup = getSelectedSavedLineup();
+        matchLineupDraft = lineup ? {
+            lineupId: lineup.id,
+            formation: normalizeFormation(lineup.formation),
+            starters: lineup.starters.slice(),
+            bench: lineup.bench.slice()
+        } : null;
+    }
+    function getActiveMatchLineupDraft() {
+        var lineup = getSelectedSavedLineup();
+        if (!lineup) return null;
+        if (!matchLineupDraft || matchLineupDraft.lineupId !== lineup.id) resetMatchLineupDraft();
+        return matchLineupDraft;
+    }
+    function renderMatchLineupSelector() {
+        var select = document.getElementById("match-lineup-select"), previous = select.value;
+        select.innerHTML = game.lineups.length === 0
+            ? '<option value="">-- Crie uma escalação --</option>'
+            : game.lineups.map(function(lineup) { return '<option value="' + lineup.id + '">' + escapeHtml(lineup.name) + '</option>'; }).join("");
+        if (game.lineups.some(function(lineup) { return String(lineup.id) === previous; })) select.value = previous;
+        onMatchLineupSelected();
+    }
+    window.onMatchLineupSelected = function() {
+        resetMatchLineupDraft();
+        var editor = document.getElementById("match-lineup-editor");
+        if (editor && !editor.classList.contains("hidden")) renderMatchLineupEditor();
+        onMatchLineupOrCompChange();
+    };
+    function renderMatchLineupEditor() {
+        var draft = getActiveMatchLineupDraft();
+        if (!draft) return;
+        var formationSelect = document.getElementById("match-lineup-formation");
+        formationSelect.innerHTML = getFormationOptionsHtml(draft.formation);
+        formationSelect.value = normalizeFormation(draft.formation);
+        var venue = document.getElementById("match-venue-select").value || "home";
+        renderFormationPitch("match-lineup-pitch", draft.formation, draft.starters, "match-starter-slot-select", "onMatchStarterChanged", venue);
+        renderBenchSelects("match-lineup-bench", draft.bench, "match-bench-slot-select", "onMatchBenchChanged");
+    }
+    window.toggleMatchLineupEditor = function() {
+        var editor = document.getElementById("match-lineup-editor"), button = document.getElementById("btn-edit-match-lineup");
+        if (!getActiveMatchLineupDraft()) return alert("Crie ou selecione uma escalação salva primeiro.");
+        var willOpen = editor.classList.contains("hidden");
+        editor.classList.toggle("hidden", !willOpen);
+        button.innerText = willOpen ? "✖️ Fechar ajustes desta partida" : "✏️ Ajustar formação, titulares e banco só para esta partida";
+        if (willOpen) renderMatchLineupEditor();
+    };
+    window.onMatchLineupFormationChange = function() {
+        var draft = getActiveMatchLineupDraft();
+        if (!draft) return;
+        draft.formation = normalizeFormation(document.getElementById("match-lineup-formation").value);
+        renderMatchLineupEditor();
+        onMatchLineupOrCompChange(false);
+    };
+    window.onMatchStarterChanged = function(select) {
+        var draft = getActiveMatchLineupDraft();
+        if (!draft) return;
+        var index = parseInt(select.getAttribute("data-slot-index"), 10);
+        draft.starters[index] = parseInt(select.value, 10) || null;
+        updateFormationPlayerVisual(select, document.getElementById("match-venue-select").value || "home");
+        onMatchLineupOrCompChange(false);
+    };
+    window.onMatchBenchChanged = function() {
+        var draft = getActiveMatchLineupDraft();
+        if (!draft) return;
+        draft.bench = readSelectedIds("#match-lineup-bench .match-bench-slot-select");
+        onMatchLineupOrCompChange(false);
+    };
+    window.onMatchVenueChange = function() {
+        if (!document.getElementById("match-lineup-editor").classList.contains("hidden")) renderMatchLineupEditor();
+        onMatchLineupOrCompChange(false);
+    };
 
-    window.onMatchLineupOrCompChange = function() {
-        var lin = game.lineups.find(function(l) { return l.id === parseInt(document.getElementById('match-lineup-select').value, 10); });
+    window.onMatchLineupOrCompChange = function(resetDetails) {
+        var lineup = getSelectedSavedLineup(), draft = getActiveMatchLineupDraft();
         var compId = parseInt(document.getElementById('match-comp-select').value, 10);
         var subsBox = document.getElementById('match-subs-container'), alertsBox = document.getElementById('match-alerts-box');
         subsBox.innerHTML = ''; if (alertsBox) alertsBox.innerHTML = '';
-        document.getElementById('scorers-list').innerHTML = ''; document.getElementById('cards-list').innerHTML = ''; document.getElementById('match-injuries-list').innerHTML = '';
-        if (!lin) { document.getElementById('match-starters-preview').innerHTML = ''; return; }
+        if (resetDetails !== false) {
+            document.getElementById('scorers-list').innerHTML = '';
+            document.getElementById('cards-list').innerHTML = '';
+            document.getElementById('match-injuries-list').innerHTML = '';
+        }
+        document.getElementById("btn-edit-match-lineup").disabled = !lineup;
+        if (!lineup || !draft) {
+            document.getElementById('match-starters-preview').innerHTML = '';
+            document.getElementById("match-lineup-editor").classList.add("hidden");
+            document.getElementById("btn-edit-match-lineup").innerText = "✏️ Ajustar formação, titulares e banco só para esta partida";
+            return;
+        }
 
         var warns = [];
-        var stList = lin.starters.map(function(id) {
-            var p = game.squad.find(function(x) { return x.id === id; }); if (!p) return "";
-            var isSusp = p.compStats && p.compStats[compId] && p.compStats[compId].suspendedMatches > 0, tag = "";
-            if (p.injury) { tag = " [DM]"; warns.push("🚑 <strong>" + p.name + "</strong> está no Departamento Médico!"); }
-            if (isSusp) { tag += " [SUSPENSO " + p.compStats[compId].suspendedMatches + "j]"; warns.push("🟥 <strong>" + p.name + "</strong> SUSPENSO nesta competição (" + p.compStats[compId].suspendedMatches + " jogo(s) restante(s))!"); }
-            return p.name + " (" + p.fitness + "%)" + tag;
+        var stList = draft.starters.map(function(id) {
+            var player = game.squad.find(function(item) { return item.id === id; }); if (!player) return "";
+            var isSuspended = player.compStats && player.compStats[compId] && player.compStats[compId].suspendedMatches > 0, tag = "";
+            if (player.injury) { tag = " [DM]"; warns.push("🚑 <strong>" + escapeHtml(player.name) + "</strong> está no Departamento Médico!"); }
+            if (isSuspended) { tag += " [SUSPENSO " + player.compStats[compId].suspendedMatches + "j]"; warns.push("🟥 <strong>" + escapeHtml(player.name) + "</strong> SUSPENSO nesta competição (" + player.compStats[compId].suspendedMatches + " jogo(s) restante(s))!"); }
+            return escapeHtml(player.name) + " (" + player.fitness + "%)" + tag;
         }).filter(Boolean);
 
         if (alertsBox && warns.length > 0) alertsBox.innerHTML = '<div class="alert-box"><strong>⚠️ Atenção na Escalação:</strong><br>' + warns.join('<br>') + '<br><em>*Jogadores no DM ou suspensos serão barrados automaticamente da contagem da partida.</em></div>';
-        document.getElementById('match-starters-preview').innerHTML = '<strong>Titulares:</strong> ' + stList.join(', ');
+        document.getElementById('match-starters-preview').innerHTML = '<strong>Formação ' + normalizeFormation(draft.formation) + ' — titulares:</strong> ' + stList.join(', ');
 
-        lin.bench.forEach(function(id) {
-            var bp = game.squad.find(function(x) { return x.id === id; }); if (!bp) return;
-            var isInj = bp.injury !== null, isSusp = bp.compStats && bp.compStats[compId] && bp.compStats[compId].suspendedMatches > 0;
-            var dis = (isInj || isSusp) ? 'disabled' : '';
-            var extraTag = isInj ? ' <span class="status-tag-inj">DM</span>' : (isSusp ? ' <span class="status-tag-susp">SUSP</span>' : '');
-            subsBox.innerHTML += '<label class="sub-check-item"><input type="checkbox" class="sub-entered-checkbox" value="' + bp.id + '" ' + dis + ' onchange="refreshMatchDynamicDropdowns()"><span>#' + bp.kitNumber + ' <strong>' + bp.name + '</strong> (' + bp.fitness + '%)' + extraTag + '</span></label>';
+        draft.bench.forEach(function(id) {
+            var player = game.squad.find(function(item) { return item.id === id; }); if (!player) return;
+            var isInjured = player.injury !== null, isSuspended = player.compStats && player.compStats[compId] && player.compStats[compId].suspendedMatches > 0;
+            var disabled = (isInjured || isSuspended) ? 'disabled' : '';
+            var extraTag = isInjured ? ' <span class="status-tag-inj">DM</span>' : (isSuspended ? ' <span class="status-tag-susp">SUSP</span>' : '');
+            subsBox.innerHTML += '<label class="sub-check-item"><input type="checkbox" class="sub-entered-checkbox" value="' + player.id + '" ' + disabled + ' onchange="refreshMatchDynamicDropdowns()"><span>#' + player.kitNumber + ' <strong>' + escapeHtml(player.name) + '</strong> (' + player.fitness + '%)' + extraTag + '</span></label>';
         });
+        refreshMatchDynamicDropdowns();
     };
 
     function getActiveMatchParticipantPlayers() {
-        var lin = game.lineups.find(function(l) { return l.id === parseInt(document.getElementById('match-lineup-select').value, 10); });
+        var draft = getActiveMatchLineupDraft();
         var compId = parseInt(document.getElementById('match-comp-select').value, 10);
-        if (!lin) return game.squad;
+        if (!draft) return game.squad;
         var ids = [];
-        lin.starters.forEach(function(id) { var p = game.squad.find(function(x) { return x.id === id; }); if (p && !p.injury && !(p.compStats && p.compStats[compId] && p.compStats[compId].suspendedMatches > 0)) ids.push(p.id); });
-        document.querySelectorAll('.sub-entered-checkbox:checked').forEach(function(chk) { ids.push(parseInt(chk.value, 10)); });
-        return game.squad.filter(function(p) { return ids.indexOf(p.id) !== -1; });
+        draft.starters.forEach(function(id) {
+            var player = game.squad.find(function(item) { return item.id === id; });
+            if (player && !player.injury && !(player.compStats && player.compStats[compId] && player.compStats[compId].suspendedMatches > 0)) ids.push(player.id);
+        });
+        document.querySelectorAll('.sub-entered-checkbox:checked').forEach(function(checkbox) { ids.push(parseInt(checkbox.value, 10)); });
+        return game.squad.filter(function(player) { return ids.indexOf(player.id) !== -1; });
     }
 
     window.refreshMatchDynamicDropdowns = function() {
@@ -2932,6 +3170,28 @@
         var lin = game.lineups.find(function(l) { return l.id === parseInt(document.getElementById('match-lineup-select').value, 10); });
         var comp = game.competitions.find(function(c) { return c.id === parseInt(document.getElementById('match-comp-select').value, 10); });
         if (!lin || !comp) return alert("Selecione Competição e Escalação.");
+        var draft = getActiveMatchLineupDraft();
+        if (!draft) return alert("Selecione uma escalação para a partida.");
+        var matchStarters = draft.starters.filter(function(id) { return !!id; });
+        var matchBench = draft.bench.filter(function(id) { return !!id; });
+        var usedMatchPlayers = {};
+        if (matchStarters.length !== 11 || matchStarters.some(function(id) {
+            if (usedMatchPlayers[id] || !game.squad.some(function(player) { return player.id === id; })) return true;
+            usedMatchPlayers[id] = true;
+            return false;
+        })) return alert("Escolha 11 titulares diferentes para esta partida.");
+        if (matchBench.some(function(id) {
+            if (usedMatchPlayers[id] || !game.squad.some(function(player) { return player.id === id; })) return true;
+            usedMatchPlayers[id] = true;
+            return false;
+        })) return alert("Cada jogador só pode aparecer uma vez entre titulares e banco.");
+        var lineupSnapshot = {
+            lineupId: lin.id,
+            name: lin.name,
+            formation: normalizeFormation(draft.formation),
+            starters: matchStarters.slice(),
+            bench: matchBench.slice()
+        };
 
         var opp = document.getElementById('match-opp').value.trim() || "Adversário", venue = document.getElementById('match-venue-select').value || 'home', myS = parseNum(document.getElementById('match-my-score').value, 0), oppS = parseNum(document.getElementById('match-opp-score').value, 0);
 
@@ -2943,13 +3203,13 @@
 
         game.lastPlayedCompName = comp.name;
         game.lastPlayedCompId = comp.id;
-        if (sm) { sm.played = true; sm.scoreText = game.clubName + " " + myS + " x " + oppS + " " + opp; game.activeScheduledMatchId = null; document.getElementById('scheduled-match-active-indicator').classList.add('hidden'); }
-        else { var oppVis = findOpponentVisualByName(opp); game.scheduledMatches.push({ id: game.nextId++, dateISO: parseAnyDateSafe(game.date).toISOString(), venue: venue, opponent: opp, opponentColor: oppVis.color, opponentCrest: oppVis.crest, compId: comp.id, played: true, scoreText: game.clubName + " " + myS + " x " + oppS + " " + opp }); }
+        if (sm) { sm.played = true; sm.scoreText = game.clubName + " " + myS + " x " + oppS + " " + opp; sm.lineupSnapshot = lineupSnapshot; game.activeScheduledMatchId = null; document.getElementById('scheduled-match-active-indicator').classList.add('hidden'); }
+        else { var oppVis = findOpponentVisualByName(opp); game.scheduledMatches.push({ id: game.nextId++, dateISO: parseAnyDateSafe(game.date).toISOString(), venue: venue, opponent: opp, opponentColor: oppVis.color, opponentCrest: oppVis.crest, compId: comp.id, played: true, scoreText: game.clubName + " " + myS + " x " + oppS + " " + opp, lineupSnapshot: lineupSnapshot }); }
 
         var preSusp = [];
         game.squad.forEach(function(pl) { if (pl.compStats && pl.compStats[comp.id] && pl.compStats[comp.id].suspendedMatches > 0) { preSusp.push(pl.id); pl.compStats[comp.id].suspendedMatches -= 1; } });
 
-        lin.starters.forEach(function(id) { var p = game.squad.find(function(x) { return x.id === id; }); if (p && !p.injury && preSusp.indexOf(id) === -1) { p.hiddenMatches += 1; p.fitness = Math.max(25, p.fitness - Math.max(8, Math.round(28 - (p.staminaAttr || 75) * 0.16))); } });
+        matchStarters.forEach(function(id) { var p = game.squad.find(function(x) { return x.id === id; }); if (p && !p.injury && preSusp.indexOf(id) === -1) { p.hiddenMatches += 1; p.fitness = Math.max(25, p.fitness - Math.max(8, Math.round(28 - (p.staminaAttr || 75) * 0.16))); } });
         document.querySelectorAll('.sub-entered-checkbox:checked').forEach(function(chk) { var p = game.squad.find(function(x) { return x.id === parseInt(chk.value, 10); }); if (p && preSusp.indexOf(p.id) === -1) { p.hiddenMatches += 1; p.fitness = Math.max(30, p.fitness - Math.max(4, Math.round(14 - (p.staminaAttr || 75) * 0.08))); } });
 
         var sSels = document.querySelectorAll('.scorer-select'), gQs = document.querySelectorAll('.scorer-goals'), aQs = document.querySelectorAll('.scorer-assists'), dets = [];
@@ -2974,7 +3234,7 @@
         else game.seasonLosses++;
         var rec = "<strong>[" + formatDateObj(game.date) + " | " + (venue === 'away' ? 'Fora' : 'Casa') + " | " + comp.name + "] " + game.clubName + " " + myS + " x " + oppS + " " + opp + "</strong>" + (dets.length ? " | " + dets.join(", ") : "");
         game.matchesHistory.unshift(rec); addFeed("⚽ " + rec); document.getElementById('match-opp').value = '';
-        advanceDays(1); onMatchLineupOrCompChange(); renderMatchesHistory();
+        advanceDays(1); onMatchLineupSelected(); renderMatchesHistory();
     }
 
     function renderMatchesHistory() { var box = document.getElementById('matches-history-container'); if (box) box.innerHTML = game.matchesHistory.length === 0 ? '<p style="color:var(--text-muted);">Sem partidas.</p>' : game.matchesHistory.map(function(r) { return '<div class="feed-item">' + r + '</div>'; }).join(''); }
@@ -3019,11 +3279,65 @@
 
     function renderStructureTab() {
         var st = game.structure; document.getElementById('struct-stadium-name').value = st.stadiumName; document.getElementById('struct-stadium-cap').value = st.stadiumCapacity; document.getElementById('struct-stadium-maint').value = st.stadiumMaint; document.getElementById('struct-club-color').value = game.clubColor; document.getElementById('struct-ct-name').value = st.ctName; document.getElementById('struct-ct-level').value = st.ctLevel; document.getElementById('struct-ct-maint').value = st.ctMaint; document.getElementById('struct-club-crest').value = game.clubCrest;
+        renderClubKitPreview("home"); renderClubKitPreview("away");
         document.getElementById('staff-list-container').innerHTML = st.staff.map(function(m) { return '<div class="lineup-card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;"><div><strong>' + m.name + '</strong> — ' + m.role + ' (€ ' + m.wage + ' mil/mês)</div><button type="button" class="btn-danger" style="padding:3px 8px;font-size:0.72rem;" onclick="removeStaffMember(' + m.id + ')">X</button></div>'; }).join('');
         var costs = getTotalAnnualStructureCosts(); document.getElementById('structure-costs-summary').innerHTML = 'Comissão: <strong>€ ' + costs.staffMonthly + ' mil/mês</strong> (€ ' + costs.staffAnnualMillions.toFixed(2) + 'M/ano) | Manutenção: <strong>€ ' + costs.maintAnnualMillions.toFixed(2) + 'M/ano</strong> (inclui Base € ' + costs.baseAnnualMillions.toFixed(2) + 'M) | Total: <strong style="color:#f87171;">€ ' + costs.totalAnnualMillions.toFixed(2) + 'M</strong>';
         renderSponsors();
         renderBasePlayers();
     }
+
+    function renderClubKitPreview(venue) {
+        var image = document.getElementById(venue === "home" ? "struct-home-kit-preview" : "struct-away-kit-preview");
+        var source = venue === "home" ? game.homeKitImage : game.awayKitImage;
+        if (source) image.src = source;
+        else image.removeAttribute("src");
+        image.style.display = source ? "block" : "none";
+    }
+
+    window.handleClubKitUpload = function(venue) {
+        var input = document.getElementById(venue === "home" ? "struct-home-kit-file" : "struct-away-kit-file");
+        var file = input.files && input.files[0];
+        if (!file) return;
+        if ((file.type && file.type !== "image/png") || !/\.png$/i.test(file.name)) {
+            input.value = "";
+            return alert("Selecione um arquivo PNG válido.");
+        }
+        if (file.size > 1024 * 1024) {
+            input.value = "";
+            return alert("O uniforme deve ter no máximo 1 MB.");
+        }
+        var reader = new FileReader();
+        reader.onload = function(event) {
+            var result = event.target.result;
+            if (typeof result !== "string" || result.indexOf("data:image/png;base64,") !== 0) {
+                input.value = "";
+                return alert("Não foi possível carregar a imagem PNG.");
+            }
+            if (venue === "home") game.homeKitImage = result;
+            else game.awayKitImage = result;
+            saveGameToLocalStorage();
+            renderClubKitPreview(venue);
+            if (document.getElementById("match-lineup-editor") && !document.getElementById("match-lineup-editor").classList.contains("hidden")) renderMatchLineupEditor();
+            if (!document.getElementById("section-lineups").classList.contains("hidden")) renderLineupBuilderSelects();
+            input.value = "";
+        };
+        reader.onerror = function() {
+            input.value = "";
+            alert("Erro ao ler o arquivo do uniforme.");
+        };
+        reader.readAsDataURL(file);
+    };
+
+    window.removeClubKit = function(venue) {
+        if (venue === "home") game.homeKitImage = "";
+        else game.awayKitImage = "";
+        var input = document.getElementById(venue === "home" ? "struct-home-kit-file" : "struct-away-kit-file");
+        input.value = "";
+        saveGameToLocalStorage();
+        renderClubKitPreview(venue);
+        if (document.getElementById("match-lineup-editor") && !document.getElementById("match-lineup-editor").classList.contains("hidden")) renderMatchLineupEditor();
+        if (!document.getElementById("section-lineups").classList.contains("hidden")) renderLineupBuilderSelects();
+    };
 
     function saveStructureSettings() { game.structure.stadiumName = document.getElementById('struct-stadium-name').value.trim() || "Estádio Principal"; game.structure.stadiumCapacity = parseInt(document.getElementById('struct-stadium-cap').value, 10) || 20000; game.structure.stadiumMaint = parseNum(document.getElementById('struct-stadium-maint').value, 0); game.clubColor = document.getElementById('struct-club-color').value || "#111827"; game.structure.ctName = document.getElementById('struct-ct-name').value.trim() || "CT do Clube"; game.structure.ctLevel = parseInt(document.getElementById('struct-ct-level').value, 10) || 3; game.structure.ctMaint = parseNum(document.getElementById('struct-ct-maint').value, 0); game.clubCrest = document.getElementById('struct-club-crest').value.trim(); saveGameToLocalStorage(); renderStructureTab(); updateAllUI(); renderMainMenuStandingsWidget(); renderFullStandingsSection(); }
     function addStaffMember() { var name = document.getElementById('staff-name').value.trim(); if (!name) return alert("Digite o nome."); game.structure.staff.push({ id: game.nextId++, name: name, role: document.getElementById('staff-role').value, wage: parseNum(document.getElementById('staff-wage').value, 100) }); document.getElementById('staff-name').value = ''; saveGameToLocalStorage(); renderStructureTab(); }
@@ -3256,30 +3570,173 @@
         });
     }
 
-    function initLineupSlotsUI() { var stBox = document.getElementById('starters-inputs-container'), bBox = document.getElementById('bench-inputs-container'); stBox.innerHTML = ''; bBox.innerHTML = ''; for (var i = 1; i <= 11; i++) stBox.innerHTML += '<div><label>Titular #' + i + '</label><select class="starter-slot-select"></select></div>'; for (var j = 1; j <= 9; j++) bBox.innerHTML += '<div><label>Reserva #' + j + '</label><select class="bench-slot-select"></select></div>'; }
-    function renderLineupBuilderSelects() { var opts = '<option value="">-- Vazio --</option>' + game.squad.map(function(p) { return '<option value="' + p.id + '">#' + p.kitNumber + ' [' + p.pos + '] ' + p.name + ' (' + p.ovr + ' | ' + p.fitness + '%)</option>'; }).join(''); document.querySelectorAll('.starter-slot-select, .bench-slot-select').forEach(function(sel) { var v = sel.value; sel.innerHTML = opts; if (v) sel.value = v; }); }
+    function normalizeFormation(formation) { return Object.prototype.hasOwnProperty.call(FORMATION_PRESETS, formation) ? formation : "4-3-3"; }
+    function getFormationOptionsHtml(selected) {
+        return Object.keys(FORMATION_PRESETS).map(function(formation) {
+            return '<option value="' + formation + '"' + (formation === normalizeFormation(selected) ? ' selected' : '') + '>' + formation + '</option>';
+        }).join('');
+    }
+    function getPreferredPlayerPosition(role) {
+        var rolePositions = {
+            GOL: "GOL", ZAG: "ZAG", LE: "LAT", LD: "LAT", ALA: "LAT",
+            VOL: "VOL", MEI: "MEI", MC: "MEI", ME: "MEI", MD: "MEI",
+            PE: "ATA", PD: "ATA", ATA: "ATA"
+        };
+        return rolePositions[role] || "";
+    }
+    function getPlayerOptionsHtml(selectedId, preferredPosition) {
+        var players = game.squad;
+        var renderOptions = function(list) {
+            return list.map(function(p) {
+                return '<option value="' + p.id + '"' + (String(p.id) === String(selectedId || "") ? ' selected' : '') + '>#' + p.kitNumber + ' ' + escapeHtml(p.name) + ' (' + p.pos + ' · ' + p.ovr + ')</option>';
+            }).join('');
+        };
+        var html = '<option value="">-- Escolher jogador --</option>';
+        if (!preferredPosition) return html + renderOptions(players);
+        var preferredPlayers = players.filter(function(player) { return player.pos === preferredPosition; });
+        var otherPlayers = players.filter(function(player) { return player.pos !== preferredPosition; });
+        if (preferredPlayers.length) html += '<optgroup label="Jogadores da posição">' + renderOptions(preferredPlayers) + '</optgroup>';
+        if (otherPlayers.length) html += '<optgroup label="Outros jogadores">' + renderOptions(otherPlayers) + '</optgroup>';
+        return html;
+    }
+    function getKitImageForVenue(venue) { return venue === "away" ? game.awayKitImage : game.homeKitImage; }
+    function renderFormationKitMarkup(player, venue) {
+        var image = getKitImageForVenue(venue), number = player ? player.kitNumber : "";
+        return image
+            ? '<img class="formation-shirt-image" src="' + escapeHtml(image) + '" alt="Uniforme do clube">'
+            : '<span class="formation-shirt-placeholder" style="--kit-color:' + escapeHtml(game.clubColor || "#334155") + ';">' + escapeHtml(String(number || "·")) + '</span>';
+    }
+    function renderFormationPitch(containerId, formation, playerIds, selectClass, changeHandler, venue) {
+        var container = document.getElementById(containerId);
+        if (!container) return;
+        var slots = FORMATION_PRESETS[normalizeFormation(formation)], html = '<div class="formation-pitch" role="group" aria-label="Campo de escalação ' + normalizeFormation(formation) + '"><div class="pitch-center-circle"></div><div class="pitch-goal-area top"></div><div class="pitch-goal-area bottom"></div>';
+        slots.forEach(function(slot, index) {
+            var playerId = Array.isArray(playerIds) ? playerIds[index] : "";
+            var player = game.squad.find(function(item) { return String(item.id) === String(playerId || ""); });
+            html += '<div class="formation-player-slot" style="left:' + slot.x + '%;top:' + slot.y + '%;"><span class="formation-position">' + slot.role + '</span>' +
+                '<span class="formation-shirt-wrap">' + renderFormationKitMarkup(player, venue) + '</span>' +
+                '<select class="' + selectClass + ' formation-player-select" data-slot-index="' + index + '" aria-label="' + slot.role + '" onchange="' + changeHandler + '(this)">' + getPlayerOptionsHtml(playerId, getPreferredPlayerPosition(slot.role)) + '</select>' +
+                '<span class="formation-player-rating">' + (player ? player.ovr + ' OVR' : '&nbsp;') + '</span></div>';
+        });
+        container.innerHTML = html + '</div>';
+    }
+    function updateFormationPlayerVisual(select, venue) {
+        var player = game.squad.find(function(item) { return String(item.id) === String(select.value || ""); });
+        var slot = select.parentNode;
+        var wrap = slot.querySelector(".formation-shirt-wrap"), rating = slot.querySelector(".formation-player-rating");
+        var image = getKitImageForVenue(venue);
+        wrap.innerHTML = image
+            ? '<img class="formation-shirt-image" src="' + escapeHtml(image) + '" alt="Uniforme do clube">'
+            : '<span class="formation-shirt-placeholder" style="--kit-color:' + escapeHtml(game.clubColor || "#334155") + ';">' + escapeHtml(String(player ? player.kitNumber : "·")) + '</span>';
+        rating.innerText = player ? player.ovr + " OVR" : "";
+    }
+    function renderBenchSelects(containerId, playerIds, selectClass, changeHandler) {
+        var container = document.getElementById(containerId);
+        if (!container) return;
+        var html = "";
+        for (var i = 0; i < 9; i++) {
+            html += '<label>Reserva ' + (i + 1) + '<select class="' + selectClass + '" data-slot-index="' + i + '"' + (changeHandler ? ' onchange="' + changeHandler + '(this)"' : '') + '>' + getPlayerOptionsHtml(Array.isArray(playerIds) ? playerIds[i] : "") + '</select></label>';
+        }
+        container.innerHTML = html;
+    }
+    function readSelectedIds(selector) {
+        return Array.prototype.map.call(document.querySelectorAll(selector), function(select) {
+            var id = parseInt(select.value, 10);
+            return isNaN(id) ? null : id;
+        });
+    }
+    function initLineupSlotsUI() {
+        var formation = document.getElementById("lineup-formation");
+        formation.innerHTML = getFormationOptionsHtml("4-3-3");
+        renderFormationPitch("starters-inputs-container", "4-3-3", [], "starter-slot-select", "onSavedStarterChanged", "home");
+        renderBenchSelects("bench-inputs-container", [], "bench-slot-select");
+    }
+    function renderLineupBuilderSelects() {
+        var starters = readSelectedIds("#starters-inputs-container .starter-slot-select");
+        var bench = readSelectedIds("#bench-inputs-container .bench-slot-select");
+        var formation = document.getElementById("lineup-formation").value || "4-3-3";
+        renderFormationPitch("starters-inputs-container", formation, starters, "starter-slot-select", "onSavedStarterChanged", "home");
+        renderBenchSelects("bench-inputs-container", bench, "bench-slot-select");
+    }
+    window.onSavedLineupFormationChange = function() { renderLineupBuilderSelects(); };
+    window.onSavedStarterChanged = function(select) { updateFormationPlayerVisual(select, "home"); };
 
     function autoFillLineupSlots() {
-        var healthy = game.squad.filter(function(p) { return !p.injury; }); var pool = healthy.length >= 11 ? healthy : game.squad.slice();
-        if (pool.length < 11) return alert("Mínimo 11 jogadores."); renderLineupBuilderSelects();
+        var healthy = game.squad.filter(function(p) { return !p.injury; }), pool = healthy.length >= 11 ? healthy : game.squad.slice();
+        if (pool.length < 11) return alert("Mínimo 11 jogadores.");
         var sorted = pool.slice().sort(function(a, b) { return (b.ovr + b.fitness * 0.1) - (a.ovr + a.fitness * 0.1); });
-        document.querySelectorAll('.starter-slot-select').forEach(function(el, i) { el.value = sorted[i] ? sorted[i].id : ""; });
-        document.querySelectorAll('.bench-slot-select').forEach(function(el, j) { el.value = sorted[11 + j] ? sorted[11 + j].id : ""; });
+        renderFormationPitch("starters-inputs-container", document.getElementById("lineup-formation").value, sorted.slice(0, 11).map(function(p) { return p.id; }), "starter-slot-select", "onSavedStarterChanged", "home");
+        renderBenchSelects("bench-inputs-container", sorted.slice(11, 20).map(function(p) { return p.id; }), "bench-slot-select");
     }
 
     function saveOrUpdateLineup() {
         var nameInput = document.getElementById('lineup-name'), starters = [], bench = [], used = {};
-        for (var i = 0; i < document.querySelectorAll('.starter-slot-select').length; i++) { var v = parseInt(document.querySelectorAll('.starter-slot-select')[i].value, 10); if (!v) return alert("Preencha os 11 titulares."); if (used[v]) return alert("Titular repetido."); used[v] = true; starters.push(v); }
-        document.querySelectorAll('.bench-slot-select').forEach(function(el) { var bv = parseInt(el.value, 10); if (bv && !used[bv]) { used[bv] = true; bench.push(bv); } });
-        if (game.editingLineupId !== null) { var ex = game.lineups.find(function(l) { return l.id === game.editingLineupId; }); if (ex) { ex.name = nameInput.value.trim() || ex.name; ex.starters = starters; ex.bench = bench; } cancelEditLineup(); }
-        else { game.lineups.push({ id: game.nextId++, name: nameInput.value.trim() || ("Escalação #" + (game.lineups.length + 1)), starters: starters, bench: bench }); nameInput.value = ''; }
+        document.querySelectorAll("#starters-inputs-container .starter-slot-select").forEach(function(select) {
+            var id = parseInt(select.value, 10);
+            if (!id) return;
+            if (used[id]) return;
+            used[id] = true;
+            starters.push(id);
+        });
+        if (starters.length !== 11) return alert("Escolha um jogador diferente para cada uma das 11 posições.");
+        document.querySelectorAll("#bench-inputs-container .bench-slot-select").forEach(function(select) {
+            var id = parseInt(select.value, 10);
+            if (id && !used[id]) { used[id] = true; bench.push(id); }
+        });
+        var formation = normalizeFormation(document.getElementById("lineup-formation").value);
+        if (game.editingLineupId !== null) {
+            var existing = game.lineups.find(function(lineup) { return lineup.id === game.editingLineupId; });
+            if (existing) { existing.name = nameInput.value.trim() || existing.name; existing.formation = formation; existing.starters = starters; existing.bench = bench; }
+            cancelEditLineup();
+        } else {
+            game.lineups.push({ id: game.nextId++, name: nameInput.value.trim() || ("Escalação #" + (game.lineups.length + 1)), formation: formation, starters: starters, bench: bench });
+            nameInput.value = "";
+            document.getElementById("lineup-formation").value = "4-3-3";
+            renderLineupBuilderSelects();
+        }
         saveGameToLocalStorage(); updateAllUI(); renderSavedLineups();
     }
 
-    window.editLineup = function(id) { var lin = game.lineups.find(function(l) { return l.id === id; }); if (!lin) return; game.editingLineupId = lin.id; renderLineupBuilderSelects(); document.getElementById('lineup-name').value = lin.name; document.querySelectorAll('.starter-slot-select').forEach(function(el, idx) { el.value = lin.starters[idx] || ""; }); document.querySelectorAll('.bench-slot-select').forEach(function(el, idx) { el.value = lin.bench[idx] || ""; }); document.getElementById('lineup-editor-card').classList.add('editing-mode'); document.getElementById('btn-save-lineup').innerText = '💾 Atualizar Escalação'; document.getElementById('btn-save-lineup').className = 'btn-blue btn-full'; document.getElementById('btn-cancel-edit-lineup').classList.remove('hidden'); renderSavedLineups(); };
-    function cancelEditLineup() { game.editingLineupId = null; document.getElementById('lineup-name').value = ''; document.getElementById('lineup-editor-card').classList.remove('editing-mode'); document.getElementById('btn-save-lineup').innerText = '💾 Salvar Nova Escalação'; document.getElementById('btn-save-lineup').className = 'btn-full'; document.getElementById('btn-cancel-edit-lineup').classList.add('hidden'); renderSavedLineups(); }
-    window.duplicateLineup = function(id) { var lin = game.lineups.find(function(l) { return l.id === id; }); if (!lin) return; game.lineups.push({ id: game.nextId++, name: lin.name + " (Cópia)", starters: lin.starters.slice(), bench: lin.bench.slice() }); saveGameToLocalStorage(); renderSavedLineups(); };
-    function renderSavedLineups() { var box = document.getElementById('saved-lineups-container'); box.innerHTML = game.lineups.length === 0 ? '<p style="color:var(--text-muted);">Sem escalações.</p>' : game.lineups.map(function(lin) { var stN = lin.starters.map(function(id) { var p = game.squad.find(function(x) { return x.id === id; }); return p ? "#" + p.kitNumber + " " + p.name : ""; }).filter(Boolean); return '<div class="lineup-card' + (game.editingLineupId === lin.id ? ' active-edit' : '') + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;"><strong style="color:#34d399;">📋 ' + lin.name + '</strong><div style="display:flex;gap:5px;"><button type="button" class="btn-blue" style="padding:4px 8px;font-size:0.74rem;" onclick="editLineup(' + lin.id + ')">✏️ Editar</button><button type="button" class="btn-purple" style="padding:4px 8px;font-size:0.74rem;" onclick="duplicateLineup(' + lin.id + ')">📄 Duplicar</button><button type="button" class="btn-danger" style="padding:4px 8px;font-size:0.74rem;" onclick="deleteLineup(' + lin.id + ')">🗑️</button></div></div><div style="font-size:0.82rem;">' + stN.join(', ') + '</div></div>'; }).join(''); }
+    window.editLineup = function(id) {
+        var lineup = game.lineups.find(function(item) { return item.id === id; });
+        if (!lineup) return;
+        game.editingLineupId = lineup.id;
+        document.getElementById("lineup-name").value = lineup.name;
+        document.getElementById("lineup-formation").innerHTML = getFormationOptionsHtml(lineup.formation);
+        document.getElementById("lineup-formation").value = normalizeFormation(lineup.formation);
+        renderFormationPitch("starters-inputs-container", lineup.formation, lineup.starters, "starter-slot-select", "onSavedStarterChanged", "home");
+        renderBenchSelects("bench-inputs-container", lineup.bench, "bench-slot-select");
+        document.getElementById('lineup-editor-card').classList.add('editing-mode');
+        document.getElementById('btn-save-lineup').innerText = '💾 Atualizar Escalação';
+        document.getElementById('btn-save-lineup').className = 'btn-blue btn-full';
+        document.getElementById('btn-cancel-edit-lineup').classList.remove('hidden');
+        renderSavedLineups();
+    };
+    function cancelEditLineup() {
+        game.editingLineupId = null;
+        document.getElementById('lineup-name').value = '';
+        document.getElementById("lineup-formation").value = "4-3-3";
+        renderFormationPitch("starters-inputs-container", "4-3-3", [], "starter-slot-select", "onSavedStarterChanged", "home");
+        renderBenchSelects("bench-inputs-container", [], "bench-slot-select");
+        document.getElementById('lineup-editor-card').classList.remove('editing-mode');
+        document.getElementById('btn-save-lineup').innerText = '💾 Salvar Nova Escalação';
+        document.getElementById('btn-save-lineup').className = 'btn-full';
+        document.getElementById('btn-cancel-edit-lineup').classList.add('hidden');
+        renderSavedLineups();
+    }
+    window.duplicateLineup = function(id) {
+        var lineup = game.lineups.find(function(item) { return item.id === id; });
+        if (!lineup) return;
+        game.lineups.push({ id: game.nextId++, name: lineup.name + " (Cópia)", formation: normalizeFormation(lineup.formation), starters: lineup.starters.slice(), bench: lineup.bench.slice() });
+        saveGameToLocalStorage(); renderSavedLineups();
+    };
+    function renderSavedLineups() {
+        var box = document.getElementById('saved-lineups-container');
+        box.innerHTML = game.lineups.length === 0 ? '<p style="color:var(--text-muted);">Sem escalações.</p>' : game.lineups.map(function(lineup) {
+            var starters = lineup.starters.map(function(id) { var player = game.squad.find(function(item) { return item.id === id; }); return player ? "#" + player.kitNumber + " " + player.name : ""; }).filter(Boolean);
+            return '<div class="lineup-card' + (game.editingLineupId === lineup.id ? ' active-edit' : '') + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;"><strong style="color:#34d399;">📋 ' + escapeHtml(lineup.name) + ' <span class="pos-tag">' + normalizeFormation(lineup.formation) + '</span></strong><div style="display:flex;gap:5px;"><button type="button" class="btn-blue" style="padding:4px 8px;font-size:0.74rem;" onclick="editLineup(' + lineup.id + ')">✏️ Editar</button><button type="button" class="btn-purple" style="padding:4px 8px;font-size:0.74rem;" onclick="duplicateLineup(' + lineup.id + ')">📄 Duplicar</button><button type="button" class="btn-danger" style="padding:4px 8px;font-size:0.74rem;" onclick="deleteLineup(' + lineup.id + ')">🗑️</button></div></div><div style="font-size:0.82rem;">' + starters.map(escapeHtml).join(', ') + '</div></div>';
+        }).join('');
+    }
     window.deleteLineup = function(id) { if (game.editingLineupId === id) cancelEditLineup(); game.lineups = game.lineups.filter(function(l) { return l.id !== id; }); saveGameToLocalStorage(); renderSavedLineups(); };
 
     function modifyCash(mode) { var amt = Math.abs(parseNum(document.getElementById('cash-amount').value, 0)); if (mode === 'add') game.budget = Math.round((game.budget + amt) * 100) / 100; else if (mode === 'sub') game.budget = Math.max(0, Math.round((game.budget - amt) * 100) / 100); else game.budget = Math.max(0, Math.round(amt * 100) / 100); document.getElementById('cash-reason').value = ''; saveGameToLocalStorage(); updateAllUI(); }
@@ -3895,9 +4352,21 @@
     document.getElementById('btn-cancel-edit-comp').addEventListener('click', cancelEditCompetition);
 
     document.getElementById('btn-sim-random').addEventListener('click', simulateRandomWindowDays);
-    document.getElementById('mini-calendar-widget').addEventListener('click', function() { advanceDays(1); });
+    document.getElementById('mini-calendar-widget').addEventListener('click', function() {
+        var today = parseAnyDateSafe(game.date);
+        if (today.getFullYear() === game.seasonYear && today.getMonth() === 11 && today.getDate() === 31) {
+            document.getElementById('btn-open-season-modal').click();
+            return;
+        }
+        advanceDays(1);
+    });
     document.getElementById('mini-calendar-widget').addEventListener('keydown', function(event) {
-        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); advanceDays(1); }
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            var today = parseAnyDateSafe(game.date);
+            if (today.getFullYear() === game.seasonYear && today.getMonth() === 11 && today.getDate() === 31) document.getElementById('btn-open-season-modal').click();
+            else advanceDays(1);
+        }
     });
     document.getElementById('btn-cash-add').addEventListener('click', function() { modifyCash('add'); });
     document.getElementById('btn-cash-sub').addEventListener('click', function() { modifyCash('sub'); });
