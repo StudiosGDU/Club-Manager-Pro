@@ -949,7 +949,7 @@
                         <button type="button" class="btn-danger" id="btn-add-match-injury" style="padding: 6px 12px; font-size: 0.82rem;">🚑 + Registrar Jogador Lesionado no Jogo</button>
                     </div>
 
-                    <button type="button" class="btn-full" id="btn-save-match" style="font-size: 1rem; padding: 13px;">✅ Finalizar Súmula da Partida & Avançar 1 Dia</button>
+                    <button type="button" class="btn-full" id="btn-save-match" style="font-size: 1rem; padding: 13px;">✅ Finalizar Súmula da Partida</button>
                 </div>
 
                 <div class="card"><h3>📜 Histórico de Partidas Disputadas</h3><div id="matches-history-container" class="feed-box" style="max-height: 640px;"></div></div>
@@ -2568,7 +2568,13 @@
         };
     }
 
-    function saveGameToLocalStorage() { try { localStorage.setItem('club_manager_autosave', JSON.stringify(buildFullSavePayload())); } catch (e) {} }
+    function saveGameToLocalStorage() {
+        try {
+            localStorage.setItem('club_manager_autosave', JSON.stringify(buildFullSavePayload()));
+        } catch (e) {
+            console.error("Erro ao salvar o jogo no LocalStorage:", e);
+        }
+    }
 
     function checkExistingAutoSave() {
         var saved = localStorage.getItem('club_manager_autosave');
@@ -3293,7 +3299,7 @@
         else game.seasonLosses++;
         var rec = "<strong>[" + formatDateObj(game.date) + " | " + (venue === 'away' ? 'Fora' : 'Casa') + " | " + comp.name + "] " + game.clubName + " " + myS + " x " + oppS + " " + opp + "</strong>" + (dets.length ? " | " + dets.join(", ") : "");
         game.matchesHistory.unshift(rec); addFeed("⚽ " + rec); document.getElementById('match-opp').value = '';
-        advanceDays(1); onMatchLineupSelected(); renderMatchesHistory();
+        saveGameToLocalStorage(); updateAllUI(); onMatchLineupSelected(); renderMatchesHistory();
     }
 
     function renderMatchesHistory() { var box = document.getElementById('matches-history-container'); if (box) box.innerHTML = game.matchesHistory.length === 0 ? '<p style="color:var(--text-muted);">Sem partidas.</p>' : game.matchesHistory.map(function(r) { return '<div class="feed-item">' + r + '</div>'; }).join(''); }
@@ -3980,6 +3986,10 @@
     function advanceDays(daysToAdvance) {
         var cur = parseAnyDateSafe(game.date);
         for (var d = 0; d < daysToAdvance; d++) {
+            if (getUnplayedMatchForDate(cur)) {
+                alert("Registre o resultado da partida de hoje antes de avançar o dia.");
+                break;
+            }
             if (cur.getFullYear() === game.seasonYear && cur.getMonth() === 11 && cur.getDate() === 31) break;
             cur = createSafeLocalDate(cur.getFullYear(), cur.getMonth(), cur.getDate() + 1);
             game.date = cur;
