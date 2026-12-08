@@ -1146,32 +1146,47 @@
                 <div id="transfer-panel-market" class="transfer-panel">
                     <div class="transfer-grid">
                         <div>
-                            <h4>Adicionar proposta de mercado</h4>
+                            <h4>Buscar jogador no mercado</h4>
                             <div class="grid-2">
-                                <div><label>Nome do jogador</label><input type="text" id="buy-player-name" value="João Silva"></div>
-                                <div><label>Clube detentor</label><input type="text" id="buy-club-name" value="Sporting CP"></div>
+                                <div><label>Nome do jogador</label><input type="text" id="buy-player-name" placeholder="Nome do jogador"></div>
+                                <div><label>Clube detentor</label><input type="text" id="buy-club-name" placeholder="Clube atual"></div>
                             </div>
                             <div class="grid-4">
                                 <div><label>Posição</label><select id="buy-pos"><option>GOL</option><option>ZAG</option><option>LAT</option><option>VOL</option><option>MEI</option><option selected>ATA</option></select></div>
                                 <div><label>Idade</label><input type="number" id="buy-age" value="22" min="15" max="42"></div>
                                 <div><label>OVR</label><input type="number" id="buy-ovr" value="81" min="50" max="99"></div>
-                                <div><label>Valor (€ M)</label><input type="number" id="buy-value" value="25" min="0.5" step="0.5"></div>
+                                <div><label>Valor de mercado (€ M)</label><input type="number" id="buy-value" value="25" min="0.5" step="0.5"></div>
                             </div>
                             <div class="grid-3">
-                                <div><label>Tipo</label><select id="buy-type"><option value="purchase">Compra definitiva</option><option value="loan">Empréstimo</option></select></div>
-                                <div><label>Taxa / salário (€ M ou mil/mês)</label><input type="number" id="buy-offer" value="22" min="0" step="0.5"></div>
-                                <div><label>Duração</label><select id="buy-years"><option value="1">1 ano</option><option value="2">2 anos</option><option value="3" selected>3 anos</option><option value="4">4 anos</option><option value="5">5 anos</option></select></div>
+                                <div><label>Salário atual no clube (€ mil/mês)</label><input type="number" id="buy-wage" value="100" min="0" step="5"></div>
+                                <div><label>Forma da transferência</label><select id="buy-type"><option value="purchase">Compra definitiva</option><option value="loan">Empréstimo</option></select></div>
                             </div>
-                            <div class="grid-3">
-                                <div><label>Salário mensal (€ mil)</label><input type="number" id="buy-wage" value="180" min="10" step="10"></div>
-                                <div><label>Bônus</label><input type="number" id="buy-bonus" value="1" min="0" step="0.2"></div>
-                                <div><label>Opção de compra</label><select id="buy-clause"><option value="0">Não</option><option value="1">Sim</option></select></div>
-                            </div>
-                            <button type="button" class="btn-full" onclick="sendOutgoingTransferOffer()">Enviar proposta</button>
+                            <button type="button" class="btn-full" id="btn-begin-transfer-offer" onclick="beginOutgoingTransferOffer()">Começar proposta</button>
                         </div>
                         <div>
                             <h4>Propostas recebidas por seus jogadores</h4>
                             <div id="offers-container"></div>
+
+                            <div id="transfer-offer-modal" class="modal-overlay hidden">
+                                <div class="modal-content" style="max-width: 560px;">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                                        <h3 style="margin:0;">💼 Proposta ao clube</h3>
+                                        <button type="button" class="btn-dark" onclick="closeTransferOfferModal()">✕</button>
+                                    </div>
+                                    <p id="transfer-offer-player-summary" style="color:var(--text-muted);font-size:0.88rem;"></p>
+                                    <div><label>Valor proposto (€ M)</label><input type="number" id="buy-offer" value="21.5" min="0" step="0.5" oninput="updateOutgoingOfferTotal()"></div>
+                                    <div id="exchange-player-field">
+                                        <label>Jogador oferecido em troca (opcional)</label>
+                                        <select id="buy-exchange-player" onchange="updateOutgoingOfferTotal()"><option value="">Não oferecer jogador</option></select>
+                                    </div>
+                                    <div id="exchange-player-note" class="hidden" style="color:var(--text-muted);font-size:0.82rem;margin-bottom:10px;">A troca de jogador está disponível apenas em uma compra definitiva.</div>
+                                    <div id="transfer-offer-total" class="alert-box" style="background:#0f172a;border-color:#334155;color:var(--text);">Valor total da proposta: € 0 M</div>
+                                    <div class="grid-2">
+                                        <button type="button" class="btn-dark btn-full" onclick="closeTransferOfferModal()">Cancelar</button>
+                                        <button type="button" class="btn-full" id="btn-send-outgoing-offer" onclick="sendOutgoingTransferOffer()">Enviar proposta</button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1569,6 +1584,7 @@
         squad: [], lineups: [], editingLineupId: null, matchesHistory: [], offers: [], outgoingNegotiations: [], transferHistory: [], eventQueue: [], processedAlertKeys: [], feedLogs: [],
         activeNegotiation: null, nextId: 1
     };
+    var pendingOutgoingTransferDraft = null;
 
     var realtimeTimer = null;
     var matchLineupDraft = null;
@@ -3292,10 +3308,11 @@
         var years = Math.floor(months / 12), rest = months % 12;
         return (years ? years + "a " : "") + rest + "m";
     }
-    function renderContractsTab() { document.getElementById('contracts-tbody').innerHTML = game.squad.map(function(p) { var hap = getHappinessInfo(p.happiness); return '<tr><td><span class="kit-num">#' + p.kitNumber + '</span><strong>' + p.name + '</strong></td><td><span class="hap-badge ' + hap.css + '">' + hap.label + ' (' + normalizeHappiness(p.happiness) + ')</span></td><td>' + p.agentProfile + '</td><td>€ ' + p.wage + ' mil</td><td>' + getContractMonthsText(p) + '</td><td><button type="button" class="btn-blue" style="padding:4px 8px;font-size:0.75rem;" onclick="openRenewalDesk(' + p.id + ')">Renovar</button></td></tr>'; }).join(''); }
-    window.openRenewalDesk = function(playerId) { var p = game.squad.find(function(x) { return x.id === playerId; }); if (!p) return; game.renewingPlayerId = p.id; var hap = getHappinessInfo(p.happiness); document.getElementById('renewal-empty-msg').classList.add('hidden'); document.getElementById('renewal-active-panel').classList.remove('hidden'); document.getElementById('renewal-feedback-box').innerHTML = ''; document.getElementById('renewal-player-summary').innerHTML = '<strong>#' + p.kitNumber + ' ' + p.name + '</strong> (' + p.pos + ', ' + p.age + 'a, ' + p.ovr + ' OVR) — <span class="hap-badge ' + hap.css + '">' + hap.label + '</span>'; document.getElementById('renew-wage').value = normalizeHappiness(p.happiness) >= 95 ? Math.max(20, Math.round((p.wage * 0.88) / 5) * 5) : Math.round((p.wage * 1.15) / 5) * 5; document.getElementById('renew-years').value = p.age >= 31 ? 2 : 4; document.getElementById('renew-bonus').value = normalizeHappiness(p.happiness) >= 95 ? 0 : 1.0; document.getElementById('renew-clause').value = Math.max(p.releaseClause || 15, Math.round(p.value * 2.5)); };
+    function renderContractsTab() { document.getElementById('contracts-tbody').innerHTML = game.squad.map(function(p) { var hap = getHappinessInfo(p.happiness); return '<tr><td><span class="kit-num">#' + p.kitNumber + '</span><strong>' + p.name + '</strong></td><td><span class="hap-badge ' + hap.css + '">' + hap.label + ' (' + normalizeHappiness(p.happiness) + ')</span></td><td>' + p.agentProfile + '</td><td>€ ' + p.wage + ' mil</td><td>' + getContractMonthsText(p) + '</td><td><button type="button" class="btn-blue" style="padding:4px 8px;font-size:0.75rem;" onclick="openRenewalDesk(' + p.id + ')"' + (!isTransferWindowOpen() ? ' disabled title="Disponível durante a janela de transferências"' : '') + '>Renovar</button></td></tr>'; }).join(''); }
+    window.openRenewalDesk = function(playerId) { if (!isTransferWindowOpen()) return alert("As negociações ficam indisponíveis fora da janela de transferências."); var p = game.squad.find(function(x) { return x.id === playerId; }); if (!p) return; game.renewingPlayerId = p.id; var hap = getHappinessInfo(p.happiness); document.getElementById('renewal-empty-msg').classList.add('hidden'); document.getElementById('renewal-active-panel').classList.remove('hidden'); document.getElementById('renewal-feedback-box').innerHTML = ''; document.getElementById('renewal-player-summary').innerHTML = '<strong>#' + p.kitNumber + ' ' + p.name + '</strong> (' + p.pos + ', ' + p.age + 'a, ' + p.ovr + ' OVR) — <span class="hap-badge ' + hap.css + '">' + hap.label + '</span>'; document.getElementById('renew-wage').value = normalizeHappiness(p.happiness) >= 95 ? Math.max(20, Math.round((p.wage * 0.88) / 5) * 5) : Math.round((p.wage * 1.15) / 5) * 5; document.getElementById('renew-years').value = p.age >= 31 ? 2 : 4; document.getElementById('renew-bonus').value = normalizeHappiness(p.happiness) >= 95 ? 0 : 1.0; document.getElementById('renew-clause').value = Math.max(p.releaseClause || 15, Math.round(p.value * 2.5)); };
 
     function submitContractRenewal() {
+        if (!isTransferWindowOpen()) return alert("As negociações ficam indisponíveis fora da janela de transferências.");
         var p = game.squad.find(function(x) { return x.id === game.renewingPlayerId; }); if (!p) return;
         var newWage = parseNum(document.getElementById('renew-wage').value, p.wage), newYears = parseInt(document.getElementById('renew-years').value, 10) || 3, signBonus = parseNum(document.getElementById('renew-bonus').value, 0), newClause = parseNum(document.getElementById('renew-clause').value, p.releaseClause);
         if (signBonus > game.budget) return alert("Saldo insuficiente.");
@@ -3306,7 +3323,7 @@
             var waitDays = 3 + Math.floor(Math.random() * 5);
             var due = createSafeLocalDate(game.date.getFullYear(), game.date.getMonth(), game.date.getDate() + waitDays);
             game.eventQueue.push({ id: game.nextId++, type: "renewal", dueDateISO: due.toISOString(), playerId: p.id, wage: newWage, years: newYears, signBonus: signBonus, clause: newClause });
-            fb.innerHTML = '<div style="background:rgba(59,130,246,0.15);border:1px solid #3b82f6;color:#93c5fd;padding:10px;border-radius:6px;">⏳ Resposta prevista para ' + formatDateObj(due) + '.</div>';
+            fb.innerHTML = '<div style="background:rgba(59,130,246,0.15);border:1px solid #3b82f6;color:#93c5fd;padding:10px;border-radius:6px;">⏳ Proposta enviada. A resposta será processada durante uma janela de transferências aberta.</div>';
             saveGameToLocalStorage();
         }
         else fb.innerHTML = '<div class="alert-box">⚠️ Pedida mínima estimada: <strong>€ ' + (Math.ceil(minWage / 5) * 5) + ' mil/mês</strong>.</div>';
@@ -3833,9 +3850,10 @@
     function isTransferWindowOpen() { return isMonthInTransferWindow(parseAnyDateSafe(game.date).getMonth()); }
     function isTransferDeadlineDay(day) {
         day = parseAnyDateSafe(day);
-        if (!isMonthInTransferWindow(day.getMonth())) return false;
         var lastDay = createSafeLocalDate(day.getFullYear(), day.getMonth() + 1, 0).getDate();
-        return day.getDate() === lastDay;
+        return day.getDate() === lastDay && game.windows.some(function(windowPeriod) {
+            return parseInt(windowPeriod.endMonth, 10) === day.getMonth();
+        });
     }
     function isPlayerSuspendedAnywhere(p) { return p.compStats && Object.keys(p.compStats).some(function(k) { return p.compStats[k] && p.compStats[k].suspendedMatches > 0; }); }
 
@@ -3846,7 +3864,21 @@
         document.getElementById('ui-club-stars').innerText = game.clubStars;
         document.getElementById('ui-dm-count').innerText = game.squad.filter(function(p) { return p.injury !== null; }).length; document.getElementById('ui-susp-count').innerText = game.squad.filter(function(p) { return isPlayerSuspendedAnywhere(p); }).length; document.getElementById('ui-date').innerText = formatDateObj(normDate);
 
-        var wBadge = document.getElementById('ui-window-badge'); wBadge.innerText = isTransferWindowOpen() ? "Janela Aberta" : "Janela Fechada"; wBadge.className = "window-badge " + (isTransferWindowOpen() ? "window-open" : "window-closed");
+        var transferWindowOpen = isTransferWindowOpen();
+        var wBadge = document.getElementById('ui-window-badge'); wBadge.innerText = transferWindowOpen ? "Janela Aberta" : "Janela Fechada"; wBadge.className = "window-badge " + (transferWindowOpen ? "window-open" : "window-closed");
+        var beginTransferButton = document.getElementById("btn-begin-transfer-offer");
+        if (beginTransferButton) {
+            beginTransferButton.disabled = !transferWindowOpen;
+            beginTransferButton.title = transferWindowOpen ? "" : "Disponível durante a janela de transferências";
+        }
+        var sendTransferButton = document.getElementById("btn-send-outgoing-offer");
+        if (sendTransferButton) sendTransferButton.disabled = !transferWindowOpen;
+        var renewalSubmitButton = document.getElementById("btn-submit-renewal");
+        if (renewalSubmitButton) renewalSubmitButton.disabled = !transferWindowOpen;
+        var transferSection = document.getElementById("section-transfers");
+        if (transferSection && !transferSection.classList.contains("hidden") && game.activeTransferTab === "contracts") renderContractsTab();
+        var saleModal = document.getElementById("sale-modal");
+        if (saleModal && !saleModal.classList.contains("hidden")) refreshSaleNegotiationControls();
         var trustColor = game.boardConfidence >= 80 ? "#166534" : (game.boardConfidence >= 60 ? "#4ade80" : (game.boardConfidence >= 40 ? "#facc15" : (game.boardConfidence >= 20 ? "#f87171" : "#991b1b")));
         document.getElementById("ui-board-trust-value").innerText = game.boardConfidence + "%";
         document.getElementById("ui-board-trust-bar").style.width = game.boardConfidence + "%";
@@ -3888,7 +3920,18 @@
         });
     }
 
-    function renderOffers() { var box = document.getElementById('offers-container'); if (!box) return; box.innerHTML = game.offers.length === 0 ? '<p style="color:var(--text-muted);font-size:0.88rem;">Nenhuma proposta na mesa.</p>' : game.offers.map(function(off) { var waiting = game.pendingSaleAction && game.pendingSaleAction.offerId === off.id, blocked = game.pendingSaleAction && !waiting; return '<div class="offer-item' + (off.isClauseTriggered ? ' release-clause-offer' : '') + '"><div>' + (off.isClauseTriggered ? '<span class="window-badge day-status-match" style="margin-bottom:4px;">🚨 MULTA ACIONADA</span><br>' : '') + '<strong>' + escapeHtml(off.buyer.name) + '</strong> ➔ ' + escapeHtml(off.player.name) + '<div style="font-size:0.8rem;color:var(--text-muted);">€ ' + off.fixed + 'M • ' + escapeHtml(off.desireLabel) + '</div>' + (waiting ? '<div style="font-size:0.76rem;color:#fbbf24;">Resposta prevista para ' + formatDateObj(game.pendingSaleAction.dueDateISO) + '</div>' : '') + '</div><button type="button" class="' + (off.isClauseTriggered ? 'btn-warning' : 'btn-blue') + '"' + (blocked ? ' disabled title="Aguarde a resposta pendente"' : '') + ' onclick="openSaleModal(' + off.id + ')">' + (blocked ? 'Aguarde' : 'Abrir') + '</button></div>'; }).join(''); }
+    function renderOffers() {
+        var box = document.getElementById('offers-container');
+        if (!box) return;
+        var windowOpen = isTransferWindowOpen();
+        box.innerHTML = game.offers.length === 0 ? '<p style="color:var(--text-muted);font-size:0.88rem;">Nenhuma proposta na mesa.</p>' : game.offers.map(function(off) {
+            var waiting = game.pendingSaleAction && game.pendingSaleAction.offerId === off.id;
+            var blocked = (game.pendingSaleAction && !waiting) || !windowOpen;
+            var buttonLabel = !windowOpen ? "Janela fechada" : (blocked ? "Aguarde" : "Abrir");
+            var buttonTitle = !windowOpen ? "Negociações disponíveis durante a janela de transferências" : (blocked ? "Aguarde a resposta pendente" : "");
+            return '<div class="offer-item' + (off.isClauseTriggered ? ' release-clause-offer' : '') + '"><div>' + (off.isClauseTriggered ? '<span class="window-badge day-status-match" style="margin-bottom:4px;">🚨 MULTA ACIONADA</span><br>' : '') + '<strong>' + escapeHtml(off.buyer.name) + '</strong> ➔ ' + escapeHtml(off.player.name) + '<div style="font-size:0.8rem;color:var(--text-muted);">€ ' + off.fixed + 'M • ' + escapeHtml(off.desireLabel) + '</div>' + (waiting ? '<div style="font-size:0.76rem;color:#fbbf24;">Resposta aguardando durante a janela de transferências.</div>' : '') + '</div><button type="button" class="' + (off.isClauseTriggered ? 'btn-warning' : 'btn-blue') + '"' + (blocked ? ' disabled' : '') + ' title="' + buttonTitle + '" onclick="openSaleModal(' + off.id + ')">' + buttonLabel + '</button></div>';
+        }).join('');
+    }
     function addFeed(html) { var nDate = parseAnyDateSafe(game.date); var entry = '<span>[' + String(nDate.getDate()).padStart(2, '0') + '/' + MONTHS_PT[nDate.getMonth()] + ']</span> ' + html; game.feedLogs.unshift(entry); if (game.feedLogs.length > 90) game.feedLogs.pop(); var box = document.getElementById('calendar-feed'); if (box) { var d = document.createElement('div'); d.className = 'feed-item'; d.innerHTML = entry; box.insertBefore(d, box.firstChild); } }
     function renderFeedFromLogs() { var box = document.getElementById('calendar-feed'); if (box) box.innerHTML = game.feedLogs.map(function(e) { return '<div class="feed-item">' + e + '</div>'; }).join(''); }
 
@@ -3905,7 +3948,7 @@
 
     function processPendingSaleAction() {
         var pending = game.pendingSaleAction;
-        if (!pending || parseAnyDateSafe(game.date) < parseAnyDateSafe(pending.dueDateISO)) return;
+        if (!pending || !isTransferWindowOpen() || parseAnyDateSafe(game.date) < parseAnyDateSafe(pending.dueDateISO)) return;
         game.pendingSaleAction = null;
         var offer = game.offers.find(function(item) { return item.id === pending.offerId; });
         if (!offer) { saveGameToLocalStorage(); return; }
@@ -3930,14 +3973,6 @@
         responseStatus.classList.add("hidden");
         responseStatus.innerText = "";
         document.getElementById("btn-close-pending-sale-modal").classList.add("hidden");
-        if (!document.getElementById("sale-modal").classList.contains("hidden") && game.activeNegotiation && game.activeNegotiation.offer.id === pending.offerId) {
-            var finished = game.activeNegotiation.isOver, clause = game.activeNegotiation.offer.isClauseTriggered;
-            document.getElementById("btn-accept-sale").disabled = finished || clause;
-            document.getElementById("btn-reject-sale").disabled = finished || clause;
-            document.getElementById("btn-await-player-clause").disabled = finished || !clause;
-            document.getElementById("btn-convince-stay").disabled = finished || game.activeNegotiation.convinceUsed;
-            document.getElementById("btn-send-demand").disabled = finished || clause;
-        }
         saveGameToLocalStorage();
         updateAllUI();
     }
@@ -3987,6 +4022,7 @@
         var remaining = [];
         game.eventQueue.forEach(function(event) {
             if (parseAnyDateSafe(event.dueDateISO) > now) { remaining.push(event); return; }
+            if (!isTransferWindowOpen() && ["purchase_stage1", "purchase_player", "loan", "renewal"].indexOf(event.type) >= 0) { remaining.push(event); return; }
             if (event.type === "renewal") {
                 var p = game.squad.find(function(item) { return item.id === event.playerId; });
                 if (p) {
@@ -4018,7 +4054,12 @@
                 if (playerDeal) {
                     var wageRatio = event.wage / playerDeal.demandWage;
                     if (wageRatio >= 0.96 && event.years >= playerDeal.demandYears - 1) {
-                        completeIncomingPlayer(playerDeal, "Compra");
+                        playerDeal.wage = event.wage;
+                        playerDeal.years = event.years;
+                        playerDeal.contractBonus = event.bonus || 0;
+                        playerDeal.contractBonusType = getPlayerBonusType(playerDeal.player.pos).key;
+                        playerDeal.contractRole = event.role || playerDeal.contractRole || "Titular";
+                        completeIncomingPlayer(playerDeal, playerDeal.type === "loan" ? "Empréstimo" : "Compra");
                         playerDeal.status = "Concluída"; playerDeal.stage = "closed";
                     } else {
                         playerDeal.status = "Negociação aberta"; playerDeal.stage = "player"; playerDeal.counter = { wage: playerDeal.demandWage, years: playerDeal.demandYears };
@@ -4030,8 +4071,8 @@
                 if (loanDeal) {
                     var acceptedLoan = !loanDeal.purchaseOption || Math.random() < 0.65;
                     if (acceptedLoan) {
-                        completeIncomingPlayer(loanDeal, "Empréstimo");
-                        loanDeal.status = "Concluída"; loanDeal.stage = "closed";
+                        loanDeal.status = "Negocie o contrato"; loanDeal.stage = "player";
+                        addEmail(loanDeal.clubName, normalizeClubKey(loanDeal.clubName).replace(/_/g,"") + "@gmail.com", "Proposta de empréstimo aceita", "Concordamos com o empréstimo de " + loanDeal.playerName + ". Agora você pode negociar diretamente com o atleta.");
                     } else {
                         loanDeal.status = "Recusada"; loanDeal.stage = "closed";
                         addEmail(loanDeal.clubName, normalizeClubKey(loanDeal.clubName).replace(/_/g,"") + "@gmail.com", "Proposta recusada", "Não temos interesse em emprestar " + loanDeal.playerName + " neste momento.");
@@ -4064,28 +4105,79 @@
 
     window.sendOutgoingTransferOffer = function() {
         if (!isTransferWindowOpen()) return alert("A janela de transferências está fechada.");
-        var type = document.getElementById("buy-type").value;
-        var playerName = document.getElementById("buy-player-name").value.trim() || "Jogador";
-        var clubName = document.getElementById("buy-club-name").value.trim() || "Clube";
-        var value = parseNum(document.getElementById("buy-value").value, 10);
-        var offer = parseNum(document.getElementById("buy-offer").value, value * 0.85);
-        var wage = parseNum(document.getElementById("buy-wage").value, 180);
-        var bonus = parseNum(document.getElementById("buy-bonus").value, 1);
-        var years = parseInt(document.getElementById("buy-years").value, 10) || 3;
-        var age = parseInt(document.getElementById("buy-age").value, 10) || 22;
-        var ovr = parseInt(document.getElementById("buy-ovr").value, 10) || 75;
-        var pos = document.getElementById("buy-pos").value;
-        var purchaseOption = document.getElementById("buy-clause").value === "1";
-        var deal = { id: game.nextId++, type: type, playerName: playerName, clubName: clubName, player: { name: playerName, age: age, ovr: ovr, pos: pos, value: value, wage: wage, agentProfile: "Profissional" }, targetValue: value * (age <= 21 ? 1.2 : 1.0), offer: offer, wage: wage, bonus: bonus, years: years, purchaseOption: purchaseOption, demandWage: Math.round(wage * 1.2 / 5) * 5, demandYears: age >= 29 ? 2 : 4, stage: type === "loan" ? "club" : "club", status: "Aguardando clube", seasonYear: game.seasonYear };
+        if (!pendingOutgoingTransferDraft) return alert("Comece uma proposta antes de enviá-la.");
+        var proposedValue = parseNum(document.getElementById("buy-offer").value, NaN);
+        if (!isFinite(proposedValue) || proposedValue < 0) return alert("Informe um valor proposto válido.");
+        var exchangePlayerId = document.getElementById("buy-exchange-player").value;
+        var exchangePlayer = exchangePlayerId ? game.squad.find(function(item) { return String(item.id) === exchangePlayerId; }) : null;
+        if (exchangePlayerId && !exchangePlayer) return alert("O jogador selecionado para troca não está mais no elenco.");
+        if (pendingOutgoingTransferDraft.type === "loan" && exchangePlayer) return alert("Não é possível oferecer um jogador em uma proposta de empréstimo.");
+        var offer = proposedValue + (exchangePlayer ? Math.max(0, parseNum(exchangePlayer.value, 0)) : 0);
+        var draft = pendingOutgoingTransferDraft;
+        var deal = {
+            id: game.nextId++, type: draft.type, playerName: draft.playerName, clubName: draft.clubName,
+            player: { name: draft.playerName, age: draft.age, ovr: draft.ovr, pos: draft.pos, value: draft.value, wage: draft.currentWage, agentProfile: "Profissional" },
+            targetValue: draft.value * (draft.age <= 21 ? 1.2 : 1.0), offer: offer, cashOffer: proposedValue,
+            exchangePlayerId: exchangePlayer ? exchangePlayer.id : null,
+            exchangePlayer: exchangePlayer ? { id: exchangePlayer.id, name: exchangePlayer.name, value: exchangePlayer.value || 0 } : null,
+            wage: Math.max(10, Math.round(draft.currentWage * 1.2 / 5) * 5), bonus: 0, years: 3,
+            purchaseOption: false, demandWage: Math.max(10, Math.round(draft.currentWage * 1.2 / 5) * 5),
+            demandYears: draft.age >= 29 ? 2 : 4, stage: "club", status: "Aguardando clube", seasonYear: game.seasonYear
+        };
         game.outgoingNegotiations.push(deal);
         var now = parseAnyDateSafe(game.date);
-        var wait = type === "loan" ? 1 + Math.floor(Math.random() * 3) : 3 + Math.floor(Math.random() * 6);
+        var wait = draft.type === "loan" ? 1 + Math.floor(Math.random() * 3) : 3 + Math.floor(Math.random() * 6);
         var due = createSafeLocalDate(now.getFullYear(), now.getMonth(), now.getDate() + wait);
-        scheduleEvent(type === "loan" ? "loan" : "purchase_stage1", due, { dealId: deal.id });
-        addEmail(clubName, normalizeClubKey(clubName).replace(/_/g,"") + "@gmail.com", type === "loan" ? "Proposta de empréstimo enviada" : "Proposta de compra enviada", "A proposta por " + playerName + " foi registrada. Resposta prevista para " + formatDateObj(due) + ".");
+        scheduleEvent(draft.type === "loan" ? "loan" : "purchase_stage1", due, { dealId: deal.id });
+        addEmail(draft.clubName, normalizeClubKey(draft.clubName).replace(/_/g,"") + "@gmail.com", draft.type === "loan" ? "Proposta de empréstimo enviada" : "Proposta de compra enviada", "A proposta por " + draft.playerName + " foi registrada e aguarda resposta.");
+        pendingOutgoingTransferDraft = null;
+        document.getElementById("transfer-offer-modal").classList.add("hidden");
         saveGameToLocalStorage();
         switchTransferTab("progress");
         renderOutgoingNegotiations();
+    };
+
+    window.beginOutgoingTransferOffer = function() {
+        if (!isTransferWindowOpen()) return alert("A janela de transferências está fechada.");
+        var playerName = document.getElementById("buy-player-name").value.trim();
+        var clubName = document.getElementById("buy-club-name").value.trim();
+        var age = parseNum(document.getElementById("buy-age").value, NaN);
+        var ovr = parseNum(document.getElementById("buy-ovr").value, NaN);
+        var value = parseNum(document.getElementById("buy-value").value, NaN);
+        var currentWage = parseNum(document.getElementById("buy-wage").value, NaN);
+        if (!playerName || !clubName) return alert("Informe o nome do jogador e o clube detentor.");
+        if (!isFinite(age) || age < 15 || age > 42 || !isFinite(ovr) || ovr < 50 || ovr > 99 || !isFinite(value) || value <= 0 || !isFinite(currentWage) || currentWage < 0) {
+            return alert("Confira idade, OVR, valor de mercado e salário atual do jogador.");
+        }
+        pendingOutgoingTransferDraft = {
+            playerName: playerName, clubName: clubName, age: age, ovr: ovr, value: value,
+            currentWage: currentWage, pos: document.getElementById("buy-pos").value,
+            type: document.getElementById("buy-type").value
+        };
+        var exchangeSelect = document.getElementById("buy-exchange-player");
+        exchangeSelect.innerHTML = '<option value="">Não oferecer jogador</option>' + (pendingOutgoingTransferDraft.type === "purchase" ? game.squad.map(function(player) {
+            return '<option value="' + player.id + '">' + escapeHtml(player.name) + " • " + escapeHtml(player.pos) + " • € " + parseNum(player.value, 0) + " M</option>";
+        }).join("") : "");
+        exchangeSelect.value = "";
+        document.getElementById("exchange-player-field").classList.toggle("hidden", pendingOutgoingTransferDraft.type === "loan");
+        document.getElementById("exchange-player-note").classList.toggle("hidden", pendingOutgoingTransferDraft.type !== "loan");
+        document.getElementById("buy-offer").value = Math.max(0, Math.round(value * 0.85 * 10) / 10);
+        document.getElementById("transfer-offer-player-summary").textContent = playerName + " • " + pendingOutgoingTransferDraft.pos + " • " + age + " anos • OVR " + ovr + " • Mercado € " + value + " M";
+        updateOutgoingOfferTotal();
+        document.getElementById("transfer-offer-modal").classList.remove("hidden");
+    };
+
+    window.closeTransferOfferModal = function() {
+        pendingOutgoingTransferDraft = null;
+        document.getElementById("transfer-offer-modal").classList.add("hidden");
+    };
+
+    function updateOutgoingOfferTotal() {
+        var proposedValue = parseNum(document.getElementById("buy-offer").value, 0);
+        var exchangeId = document.getElementById("buy-exchange-player").value;
+        var exchangePlayer = exchangeId ? game.squad.find(function(player) { return String(player.id) === exchangeId; }) : null;
+        var exchangeValue = exchangePlayer ? Math.max(0, parseNum(exchangePlayer.value, 0)) : 0;
+        document.getElementById("transfer-offer-total").textContent = "Valor total da proposta: € " + (proposedValue + exchangeValue).toFixed(1) + " M" + (exchangePlayer ? " (inclui € " + exchangeValue.toFixed(1) + " M do jogador oferecido)" : "");
     };
 
     function completeIncomingPlayer(deal, transferType) {
@@ -4093,36 +4185,56 @@
         var alreadyOwned = game.squad.some(function(item) { return item.name.toLowerCase() === p.name.toLowerCase(); });
         if (alreadyOwned) return;
         var contractYears = transferType === "Empréstimo" ? parseInt(deal.years, 10) || 1 : parseInt(deal.years, 10) || 3;
-        var player = { id: game.nextId++, name: p.name, kitNumber: 99, pos: p.pos || "ATA", age: p.age || 22, ovr: p.ovr || 75, staminaAttr: 78, fitness: 100, value: p.value || 10, releaseClause: Math.round((p.value || 10) * 2.5 * 2) / 2, contractYears: contractYears, contractEndYear: transferType === "Empréstimo" ? game.seasonYear + contractYears - 1 : game.seasonYear + contractYears - 1, wage: deal.wage || p.wage || 120, agentProfile: p.agentProfile || "Profissional", happiness: 75, hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {}, loan: transferType === "Empréstimo" ? { originClub: deal.clubName, purchaseOption: deal.purchaseOption, endYear: game.seasonYear + contractYears - 1 } : null };
+        var player = { id: game.nextId++, name: p.name, kitNumber: 99, pos: p.pos || "ATA", age: p.age || 22, ovr: p.ovr || 75, staminaAttr: 78, fitness: 100, value: p.value || 10, releaseClause: Math.round((p.value || 10) * 2.5 * 2) / 2, contractYears: contractYears, contractEndYear: transferType === "Empréstimo" ? game.seasonYear + contractYears - 1 : game.seasonYear + contractYears - 1, wage: deal.wage || p.wage || 120, contractBonus: deal.contractBonus || 0, contractBonusType: deal.contractBonusType || getPlayerBonusType(p.pos).key, squadRole: deal.contractRole || "Titular", agentProfile: p.agentProfile || "Profissional", happiness: 75, hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {}, loan: transferType === "Empréstimo" ? { originClub: deal.clubName, purchaseOption: deal.purchaseOption, endYear: game.seasonYear + contractYears - 1 } : null };
+        var exchangePlayer = deal.exchangePlayerId ? game.squad.find(function(item) { return item.id === deal.exchangePlayerId; }) : null;
+        if (exchangePlayer && transferType === "Compra") {
+            game.squad = game.squad.filter(function(item) { return item.id !== exchangePlayer.id; });
+            game.lineups.forEach(function(lineup) {
+                lineup.starters = lineup.starters.filter(function(id) { return id !== exchangePlayer.id; });
+                lineup.bench = lineup.bench.filter(function(id) { return id !== exchangePlayer.id; });
+            });
+            game.transferHistory.push({ id: game.nextId++, seasonYear: game.seasonYear, dateISO: parseAnyDateSafe(game.date).toISOString(), direction: "departure", player: exchangePlayer.name, club: deal.clubName, type: "Troca", value: Math.max(0, parseNum(exchangePlayer.value, 0)) });
+        }
         game.squad.push(player);
         game.purchasesThisSeason = (game.purchasesThisSeason || 0) + 1;
-        if (transferType === "Compra") game.budget = Math.max(0, Math.round((game.budget - (deal.offer || 0)) * 100) / 100);
+        if (transferType === "Compra") game.budget = Math.max(0, Math.round((game.budget - (deal.cashOffer != null ? deal.cashOffer : deal.offer || 0)) * 100) / 100);
         game.transferHistory.push({ id: game.nextId++, seasonYear: game.seasonYear, dateISO: parseAnyDateSafe(game.date).toISOString(), direction: "arrival", player: p.name, club: deal.clubName, type: transferType, value: transferType === "Compra" ? (deal.offer || 0) : 0 });
         addFeed("🤝 <strong>" + p.name + "</strong> chegou por " + transferType.toLowerCase() + ".");
         addEmail(p.name, normalizeClubKey(p.name).replace(/_/g,"") + "@gmail.com", "Contrato assinado", "Estou pronto para vestir a camisa do " + game.clubName + "!");
     }
 
     window.submitPlayerContractTerms = function(dealId) {
+        if (!isTransferWindowOpen()) return alert("As negociações ficam indisponíveis fora da janela de transferências.");
         var deal = game.outgoingNegotiations.find(function(item) { return item.id === dealId; });
         if (!deal || deal.stage !== "player") return;
-        var wage = parseNum(document.getElementById("deal-wage-" + dealId).value, deal.wage);
-        var years = parseInt(document.getElementById("deal-years-" + dealId).value, 10) || deal.years;
+        var wage = parseNum(document.getElementById("deal-wage-" + dealId).value, NaN);
+        var years = parseInt(document.getElementById("deal-years-" + dealId).value, 10);
+        var bonus = parseNum(document.getElementById("deal-bonus-" + dealId).value, NaN);
+        var role = document.getElementById("deal-role-" + dealId).value;
+        if (!isFinite(wage) || wage < 0 || !isFinite(years) || years < 1 || !isFinite(bonus) || bonus < 0) return alert("Informe valores válidos para o contrato.");
+        deal.contractBonus = bonus;
+        deal.contractBonusType = getPlayerBonusType(deal.player.pos).key;
+        deal.contractRole = role;
+        deal.wage = wage;
+        deal.years = years;
         var now = parseAnyDateSafe(game.date);
         var due = createSafeLocalDate(now.getFullYear(), now.getMonth(), now.getDate() + 2 + Math.floor(Math.random() * 4));
         deal.status = "Aguardando resposta do jogador";
         deal.stage = "player_pending";
-        scheduleEvent("purchase_player", due, { dealId: deal.id, wage: wage, years: years });
+        scheduleEvent("purchase_player", due, { dealId: deal.id, wage: wage, years: years, bonus: bonus, role: role });
         saveGameToLocalStorage();
         renderOutgoingNegotiations();
     };
 
     window.acceptPlayerCounter = function(dealId) {
+        if (!isTransferWindowOpen()) return alert("As negociações ficam indisponíveis fora da janela de transferências.");
         var deal = game.outgoingNegotiations.find(function(item) { return item.id === dealId; });
         if (!deal || !deal.counter) return;
         deal.wage = deal.counter.wage; deal.years = deal.counter.years;
-        completeIncomingPlayer(deal, "Compra");
+        completeIncomingPlayer(deal, deal.type === "loan" ? "Empréstimo" : "Compra");
         deal.status = "Concluída"; deal.stage = "closed";
         saveGameToLocalStorage();
+        updateAllUI();
         renderOutgoingNegotiations();
     };
 
@@ -4130,15 +4242,34 @@
         var box = document.getElementById("outgoing-negotiations-container");
         if (!box) return;
         var deals = game.outgoingNegotiations || [];
-        box.innerHTML = deals.length ? deals.map(function(deal) {
+        var activeDeals = deals.some(function(deal) { return deal.stage !== "closed"; });
+        var windowNotice = !isTransferWindowOpen() && activeDeals ? '<div class="alert-box">Janela fechada. Transferências e negociações estão pausadas até a próxima janela.</div>' : "";
+        box.innerHTML = deals.length ? windowNotice + deals.map(function(deal) {
             var stageHtml = "";
-            if (deal.stage === "player") {
-                stageHtml = '<div class="grid-3"><div><label>Salário (€ mil/mês)</label><input type="number" id="deal-wage-' + deal.id + '" value="' + deal.wage + '" min="10"></div><div><label>Duração</label><select id="deal-years-' + deal.id + '"><option value="1">1 ano</option><option value="2">2 anos</option><option value="3" selected>3 anos</option><option value="4">4 anos</option><option value="5">5 anos</option></select></div><div><label>&nbsp;</label><button type="button" class="btn-full" onclick="submitPlayerContractTerms(' + deal.id + ')">Enviar contrato</button></div></div>';
+            if (deal.stage === "player" && !isTransferWindowOpen()) {
+                stageHtml = '<div class="alert-box">Janela fechada. As negociações serão liberadas quando a janela abrir.</div>';
+            } else if (deal.stage === "player") {
+                var bonusType = getPlayerBonusType(deal.player.pos);
+                var yearsOptions = [1, 2, 3, 4, 5].map(function(years) { return '<option value="' + years + '"' + (years === (deal.years || 3) ? ' selected' : '') + '>' + years + (years === 1 ? ' ano' : ' anos') + '</option>'; }).join("");
+                var roles = ["Jogador importante", "Titular", "Rotação", "Reserva", "Jovem promessa"];
+                var roleOptions = roles.map(function(role) { return '<option' + (role === (deal.contractRole || "Titular") ? ' selected' : '') + '>' + role + '</option>'; }).join("");
+                stageHtml = '<div style="border-top:1px solid #334155;margin-top:10px;padding-top:10px;"><strong>🗣️ Negociar contrato com o jogador</strong><div class="grid-4" style="margin-top:8px;"><div><label>Proposta salarial (€ mil/mês)</label><input type="number" id="deal-wage-' + deal.id + '" value="' + deal.wage + '" min="0" step="5"></div><div><label>Bônus (€ mil por ' + bonusType.label + ')</label><input type="number" id="deal-bonus-' + deal.id + '" value="' + (deal.contractBonus || 0) + '" min="0" step="1"></div><div><label>Duração</label><select id="deal-years-' + deal.id + '">' + yearsOptions + '</select></div><div><label>Função no clube</label><select id="deal-role-' + deal.id + '">' + roleOptions + '</select></div></div><button type="button" class="btn-full" onclick="submitPlayerContractTerms(' + deal.id + ')">Enviar proposta de contrato</button></div>';
+                if (deal.counter) {
+                    stageHtml += '<div style="margin-top:8px;"><strong>Contraproposta:</strong> € ' + deal.counter.wage + ' mil/mês por ' + deal.counter.years + ' anos. <button type="button" class="btn-blue" onclick="acceptPlayerCounter(' + deal.id + ')">Aceitar contraproposta</button></div>';
+                }
             } else if (deal.counter) {
                 stageHtml = '<div style="margin-top:8px;"><strong>Contraproposta:</strong> € ' + deal.counter.wage + ' mil/mês por ' + deal.counter.years + ' anos. <button type="button" class="btn-blue" onclick="acceptPlayerCounter(' + deal.id + ')">Aceitar</button></div>';
             }
-            return '<div class="transfer-deal-card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><strong>' + escapeHtml(deal.playerName) + '</strong><span class="window-badge window-open">' + escapeHtml(deal.status) + '</span></div><div style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">' + escapeHtml(deal.clubName) + ' • ' + (deal.type === "loan" ? "Empréstimo" : "Compra") + ' • € ' + deal.offer + 'M</div>' + stageHtml + '</div>';
+            var cashOffer = deal.cashOffer != null ? deal.cashOffer : deal.offer;
+            var exchangeSummary = deal.exchangePlayer ? ' + ' + escapeHtml(deal.exchangePlayer.name) + ' (€ ' + parseNum(deal.exchangePlayer.value, 0) + ' M)' : "";
+            return '<div class="transfer-deal-card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><strong>' + escapeHtml(deal.playerName) + '</strong><span class="window-badge window-open">' + escapeHtml(deal.status) + '</span></div><div style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">' + escapeHtml(deal.clubName) + ' • ' + (deal.type === "loan" ? "Empréstimo" : "Compra") + ' • Total: € ' + deal.offer + ' M (dinheiro: € ' + cashOffer + ' M' + exchangeSummary + ')</div>' + stageHtml + '</div>';
         }).join("") : '<p style="color:var(--text-muted);">Nenhuma negociação em andamento.</p>';
+    }
+
+    function getPlayerBonusType(position) {
+        return ["GOL", "ZAG", "LAT"].indexOf(position) >= 0
+            ? { key: "cleanSheet", label: "partidas sem sofrer gol" }
+            : { key: "goal", label: "gol" };
     }
 
     function renderTransferHistory() {
@@ -4269,6 +4400,7 @@
     });
 
     window.openSaleModal = function(offerId) {
+        if (!isTransferWindowOpen()) return alert("As negociações ficam indisponíveis fora da janela de transferências.");
         var off = game.offers.find(function(o) { return o.id === offerId; }); if (!off) return;
         var sp = game.squad.find(function(p) { return p.id === off.player.id; }); if (sp) off.player = sp; var hap = getHappinessInfo(off.player.happiness);
         if (!game.activeNegotiation || game.activeNegotiation.offer.id !== off.id) game.activeNegotiation = { offer: off, patience: off.patience, round: 1, convinceUsed: false, isOver: false };
@@ -4276,10 +4408,9 @@
         document.getElementById('modal-subtitle').innerHTML = "Comprador: <strong>" + off.buyer.name + "</strong> | Desejo: <strong>" + off.desireLabel + "</strong> | Felicidade: <span class='hap-badge " + hap.css + "'>" + hap.label + "</span>";
         document.getElementById('sale-chat').innerHTML = ''; document.getElementById('btn-close-modal').classList.add('hidden');
         var pending = game.pendingSaleAction;
-        var pendingForOffer = pending && pending.offerId === off.id;
         var status = document.getElementById("sale-response-status");
         status.classList.toggle("hidden", !pending);
-        status.innerText = pending ? (pendingForOffer ? "A resposta está pendente. Previsão: " : "Outra negociação aguarda resposta. Previsão: ") + formatDateObj(pending.dueDateISO) + ". Feche esta janela e avance os dias para receber a resposta." : "";
+        status.innerText = pending ? "Há uma resposta pendente. Avance os dias para continuar a negociação." : "";
         document.getElementById("btn-close-pending-sale-modal").classList.toggle("hidden", !pending);
         document.getElementById("btn-accept-sale").disabled = !!pending;
         document.getElementById("btn-reject-sale").disabled = !!pending;
@@ -4296,32 +4427,56 @@
             document.getElementById('demand-fixed').value = Math.round(off.fixed * 1.2 * 2) / 2; document.getElementById('demand-bonus').value = off.bonus; document.getElementById('demand-sellon').value = off.sellOn;
             updateSaleModalUI(); addSaleChat('buyer', 'Queremos <strong>' + off.player.name + '</strong> como <strong>' + off.desireLabel + '</strong>.');
         }
+        refreshSaleNegotiationControls();
     };
+
+    function refreshSaleNegotiationControls() {
+        var negotiation = game.activeNegotiation;
+        var windowClosed = !isTransferWindowOpen();
+        var pending = !!game.pendingSaleAction;
+        var finished = !negotiation || negotiation.isOver;
+        var clause = !!(negotiation && negotiation.offer.isClauseTriggered);
+        document.getElementById("btn-accept-sale").disabled = windowClosed || pending || finished || clause;
+        document.getElementById("btn-reject-sale").disabled = windowClosed || pending || finished || clause;
+        document.getElementById("btn-await-player-clause").disabled = windowClosed || pending || finished || !clause;
+        document.getElementById("btn-convince-stay").disabled = windowClosed || pending || finished || !!(negotiation && negotiation.convinceUsed);
+        document.getElementById("btn-send-demand").disabled = windowClosed || pending || finished || clause;
+        var status = document.getElementById("sale-response-status");
+        var message = windowClosed
+            ? "Janela fechada. A negociação está pausada até a próxima janela."
+            : (pending ? "Há uma resposta pendente. Avance os dias para continuar a negociação." : "");
+        status.classList.toggle("hidden", !message);
+        status.innerText = message;
+        document.getElementById("btn-close-pending-sale-modal").classList.toggle("hidden", !pending);
+    }
 
     function updateSaleModalUI() { var neg = game.activeNegotiation, off = neg.offer; document.getElementById('buyer-patience-bar').style.width = neg.patience + '%'; document.getElementById('buyer-patience-text').innerText = neg.patience + '%'; document.getElementById('current-buyer-offer-text').innerHTML = "<strong>" + off.buyer.name + ":</strong> € " + off.fixed + "M fixos"; }
 
     function scheduleSaleAction(action, demandFixed) {
         var neg = game.activeNegotiation;
+        if (!isTransferWindowOpen()) return alert("As negociações ficam indisponíveis fora da janela de transferências.");
         if (!neg || neg.isOver || game.pendingSaleAction) return;
         var waitDays = action === "counter" ? 1 + Math.floor(Math.random() * 5) : (action === "accept" ? 1 : 1 + Math.floor(Math.random() * 5));
         var due = parseAnyDateSafe(game.date);
         due = createSafeLocalDate(due.getFullYear(), due.getMonth(), due.getDate() + waitDays);
         game.pendingSaleAction = { offerId: neg.offer.id, action: action, demandFixed: demandFixed, dueDateISO: due.toISOString() };
         document.getElementById("sale-response-status").classList.remove("hidden");
-        document.getElementById("sale-response-status").innerText = "Resposta prevista para " + formatDateObj(due) + ". Avance os dias para receber a resposta.";
+        document.getElementById("sale-response-status").innerText = "A resposta está pendente. Avance os dias para continuar a negociação.";
         document.getElementById("btn-close-pending-sale-modal").classList.remove("hidden");
         ["btn-accept-sale", "btn-reject-sale", "btn-await-player-clause", "btn-convince-stay", "btn-send-demand"].forEach(function(id) { document.getElementById(id).disabled = true; });
-        addSaleChat("system", "⏳ A resposta chegará em " + waitDays + " dias.");
+        addSaleChat("system", "⏳ A resposta ficará pendente.");
         saveGameToLocalStorage(); updateAllUI();
     }
 
     function sendCounterDemand() {
+        if (!isTransferWindowOpen()) return alert("As negociações ficam indisponíveis fora da janela de transferências.");
         var neg = game.activeNegotiation; if (!neg || neg.isOver) return; var off = neg.offer, dFixed = parseNum(document.getElementById('demand-fixed').value, off.fixed);
         if (dFixed > off.player.releaseClause) { addSaleChat('buyer', 'A multa é € ' + off.player.releaseClause + 'M!'); return; }
         scheduleSaleAction("counter", dFixed);
     }
 
     function executeCounterDemand(dFixed) {
+        if (!isTransferWindowOpen()) return;
         var neg = game.activeNegotiation; if (!neg || neg.isOver) return; var off = neg.offer;
         if (dFixed > off.player.releaseClause) { addSaleChat('buyer', 'A multa é € ' + off.player.releaseClause + 'M!'); return; }
         addSaleChat('seller', 'Pedimos € ' + dFixed + 'M fixos.'); var ratio = dFixed / off.maxBudgetForDeal;
@@ -4435,7 +4590,7 @@
     document.getElementById('btn-accept-sale').addEventListener('click', function() { scheduleSaleAction("accept"); });
     document.getElementById('btn-reject-sale').addEventListener('click', function() { scheduleSaleAction("reject"); });
     document.getElementById('btn-await-player-clause').addEventListener('click', function() { scheduleSaleAction("clause"); });
-    document.getElementById('btn-convince-stay').addEventListener('click', function() { if (!game.activeNegotiation || game.activeNegotiation.convinceUsed) return; game.activeNegotiation.convinceUsed = true; scheduleSaleAction("convince"); });
+    document.getElementById('btn-convince-stay').addEventListener('click', function() { if (!isTransferWindowOpen()) return alert("As negociações ficam indisponíveis fora da janela de transferências."); if (!game.activeNegotiation || game.activeNegotiation.convinceUsed) return; game.activeNegotiation.convinceUsed = true; scheduleSaleAction("convince"); });
     document.getElementById('btn-close-modal').addEventListener('click', function() { document.getElementById('sale-modal').classList.add('hidden'); });
     document.getElementById('btn-close-pending-sale-modal').addEventListener('click', function() { document.getElementById('sale-modal').classList.add('hidden'); });
 </script>
