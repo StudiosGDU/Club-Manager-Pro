@@ -2543,6 +2543,48 @@
         else if (tabName === 'custom') { renderApiConfigInputs(); renderCompetitionsList(); renderCustomClubsCustomizationTab(); renderCompetitionTableAssociations(); }
     };
 
+    function pickSaveFields(item, fields) {
+        var result = {};
+        fields.forEach(function(field) {
+            if (item && Object.prototype.hasOwnProperty.call(item, field)) result[field] = item[field];
+        });
+        return result;
+    }
+
+    function compactStandingsRows(rows) {
+        return Array.isArray(rows) ? rows.map(function(row) {
+            return pickSaveFields(row, ["club_id", "name", "position", "points", "played", "wins", "draws", "losses", "goals_for", "goals_against", "goal_difference"]);
+        }) : [];
+    }
+
+    function compactRemoteTables(tables) {
+        return (Array.isArray(tables) ? tables : []).map(function(table) {
+            return {
+                id: table.id,
+                name: table.name,
+                abbreviation: table.abbreviation,
+                type: table.type,
+                season: table.season,
+                standings: compactStandingsRows(table.standings),
+                groups: (Array.isArray(table.groups) ? table.groups : []).map(function(group) {
+                    return {
+                        id: group.id,
+                        name: group.name,
+                        standings: compactStandingsRows(group.standings)
+                    };
+                }),
+                knockout: table.knockout ? {
+                    matches: (Array.isArray(table.knockout.matches) ? table.knockout.matches : []).map(function(match) {
+                        return pickSaveFields(match, ["home", "away", "home_score", "away_score", "stage", "status"]);
+                    })
+                } : null,
+                qualification_zones: (Array.isArray(table.qualification_zones) ? table.qualification_zones : []).map(function(zone) {
+                    return pickSaveFields(zone, ["start_position", "end_position", "color", "label"]);
+                })
+            };
+        });
+    }
+
     function buildFullSavePayload() {
         return {
             version: 11.0, clubName: game.clubName, clubColor: game.clubColor, clubCrest: game.clubCrest,
@@ -2553,7 +2595,7 @@
             awaitingNewClub: game.awaitingNewClub,
             budget: game.budget, seasonYear: game.seasonYear, dateISO: game.date.toISOString(),
             windows: game.windows, fifaPeriods: game.fifaPeriods,
-            apiConfig: game.apiConfig, remoteTables: game.remoteTables, activeTableId: game.activeTableId, lastPlayedCompName: game.lastPlayedCompName,
+            apiConfig: game.apiConfig, remoteTables: compactRemoteTables(game.remoteTables), activeTableId: game.activeTableId, lastPlayedCompName: game.lastPlayedCompName,
             lastPlayedCompId: game.lastPlayedCompId, competitionTableLinks: game.competitionTableLinks,
             structure: game.structure, trophies: game.trophies, competitions: game.competitions,
             clubCategories: game.clubCategories, customClubs: game.customClubs,
@@ -2568,12 +2610,50 @@
         };
     }
 
+    var autosaveQuotaWarningShown = false;
+
+    function isStorageQuotaError(error) {
+        return !!error && (error.name === "QuotaExceededError" || error.name === "NS_ERROR_DOM_QUOTA_REACHED" || error.code === 22 || error.code === 1014);
+    }
+
     function saveGameToLocalStorage() {
+        var payload = buildFullSavePayload(), serialized;
         try {
-            localStorage.setItem('club_manager_autosave', JSON.stringify(buildFullSavePayload()));
-        } catch (e) {
-            console.error("Erro ao salvar o jogo no LocalStorage:", e);
+            serialized = JSON.stringify(payload);
+            localStorage.setItem('club_manager_autosave', serialized);
+            return;
+        } catch (error) {
+            if (!isStorageQuotaError(error)) {
+                console.error("Erro ao salvar o jogo no LocalStorage:", error);
+                return;
+            }
         }
+
+        var optionalFields = ["remoteTables", "homeKitImage", "awayKitImage"];
+        optionalFields.sort(function(a, b) {
+            return JSON.stringify(payload[b]).length - JSON.stringify(payload[a]).length;
+        });
+        var reducedPayload = Object.assign({}, payload), omittedFields = [];
+        for (var i = 0; i < optionalFields.length; i++) {
+            var field = optionalFields[i];
+            reducedPayload[field] = Array.isArray(payload[field]) ? [] : "";
+            omittedFields.push(field);
+            try {
+                localStorage.setItem('club_manager_autosave', JSON.stringify(reducedPayload));
+                if (!autosaveQuotaWarningShown) {
+                    console.warn("Autosave salvo com dados opcionais omitidos por falta de espaço:", omittedFields.join(", "));
+                    autosaveQuotaWarningShown = true;
+                }
+                return;
+            } catch (error) {
+                if (!isStorageQuotaError(error)) {
+                    console.error("Erro ao salvar o jogo no LocalStorage:", error);
+                    return;
+                }
+            }
+        }
+
+        console.error("Não foi possível salvar o jogo no LocalStorage: a cota continua excedida mesmo após remover dados opcionais.");
     }
 
     function checkExistingAutoSave() {
