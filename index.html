@@ -907,6 +907,10 @@
                         <div><label>Adversário</label><input type="text" id="match-opp" placeholder="Ex: Flamengo"></div>
                         <div><label>Mando</label><select id="match-venue-select" onchange="onMatchVenueChange()"><option value="home">🏠 Casa</option><option value="away">✈️ Fora</option></select></div>
                     </div>
+                    <div class="grid-2">
+                        <div><label>Preço do ingresso (€)</label><input type="number" id="match-ticket-price" value="50" min="0" step="0.01"></div>
+                        <div style="font-size:0.82rem;color:var(--text-muted);align-self:center;">A torcida e a capacidade do estádio determinam o público nos jogos em casa.</div>
+                    </div>
 
                     <div class="grid-2">
                         <div><label>Gols do Seu Clube</label><input type="number" id="match-my-score" value="2" min="0" max="20"></div>
@@ -987,6 +991,18 @@
                             <div><label>Nome do Estádio</label><input type="text" id="struct-stadium-name" value="Estádio São Januário"></div>
                             <div><label>Capacidade</label><input type="number" id="struct-stadium-cap" value="25000" step="500"></div>
                         </div>
+                        <div class="grid-2">
+                            <div>
+                                <label>Força da torcida</label>
+                                <select id="struct-fan-strength">
+                                    <option value="muito_fraca">Muito fraca</option><option value="fraca">Fraca</option>
+                                    <option value="mediana" selected>Mediana</option><option value="presente">Presente</option><option value="bem_presente">Bem presente</option>
+                                </select>
+                            </div>
+                            <div><label>Preço padrão do ingresso (€)</label><input type="number" id="struct-ticket-price" value="50" min="0" step="0.01"></div>
+                        </div>
+                        <div style="font-size:0.76rem;color:var(--text-muted);margin:-4px 0 10px;">Público do clube sorteado por faixa de capacidade: 5–15%, 15–30%, 30–50%, 50–75% ou 75–95%; 5% dos lugares são reservados aos rivais.</div>
+                        <div id="structure-ticket-income" style="background:#0f172a;padding:10px;border-radius:8px;border:1px solid #334155;margin:10px 0 14px;font-size:0.9rem;"></div>
                         <div class="grid-2">
                             <div><label>Manutenção Estádio (€ M/Temp)</label><input type="number" id="struct-stadium-maint" value="1.8" step="0.1" min="0"></div>
                             <div><label>Cor Principal do Clube</label><input type="color" id="struct-club-color" value="#111827"></div>
@@ -1341,12 +1357,13 @@
 
     <!-- MODAL DE AÇÕES DA PARTIDA NO DIA DO CALENDÁRIO -->
     <div id="calendar-day-modal" class="modal-overlay hidden">
-        <div class="modal-content" style="max-width: 520px;">
+        <div class="modal-content" style="max-width: 900px;">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; padding-bottom:10px; margin-bottom:14px;">
                 <h3 style="margin:0;" id="cal-day-modal-title">📅 Partida no Calendário</h3>
                 <button type="button" class="btn-dark" style="padding:4px 10px;" id="btn-close-cal-day-modal">✕</button>
             </div>
             <div id="cal-day-match-summary" style="background:#0f172a; padding:12px; border-radius:8px; border:1px solid #334155; margin-bottom:14px; font-size:0.9rem;"></div>
+            <div id="cal-match-report" class="hidden" style="background:#0f172a;padding:14px;border-radius:8px;border:1px solid #334155;margin-bottom:14px;"></div>
             <div id="cal-day-action-buttons" style="display:flex; flex-direction:column; gap:8px;">
                 <button type="button" class="btn-warning btn-full" id="btn-cal-modal-result">📝 Registrar Resultado na Súmula</button>
                 <div class="grid-2" style="margin-bottom:0;">
@@ -1571,7 +1588,7 @@
         selectedKnockoutStage: "ALL",
         lastPlayedCompName: null, lastPlayedCompId: null,
         competitionTableLinks: {},
-        structure: { stadiumName: "Estádio São Januário", stadiumCapacity: 25000, stadiumMaint: 1.8, ctName: "CT Moacyr Barbosa", ctLevel: 3, ctMaint: 1.2, staff: [{ id: 901, name: "Comissão Técnica Base", role: "Técnico Principal", wage: 140 }] },
+        structure: { stadiumName: "Estádio São Januário", stadiumCapacity: 25000, fanStrength: "mediana", ticketPrice: 50, stadiumMaint: 1.8, ctName: "CT Moacyr Barbosa", ctLevel: 3, ctMaint: 1.2, staff: [{ id: 901, name: "Comissão Técnica Base", role: "Técnico Principal", wage: 140 }] },
         sponsors: [],
         youthPlayers: [],
         youthView: "base",
@@ -1853,12 +1870,14 @@
                 compId: m.compId || (game.competitions[0] ? game.competitions[0].id : 101),
                 played: !!m.played,
                 scoreText: m.scoreText || "",
+                matchReport: m.matchReport && typeof m.matchReport === "object" ? m.matchReport : null,
                 lineupSnapshot: m.lineupSnapshot && typeof m.lineupSnapshot === "object" ? {
                     lineupId: m.lineupSnapshot.lineupId,
                     name: m.lineupSnapshot.name || "",
                     formation: normalizeFormation(m.lineupSnapshot.formation),
                     starters: Array.isArray(m.lineupSnapshot.starters) ? m.lineupSnapshot.starters : [],
-                    bench: Array.isArray(m.lineupSnapshot.bench) ? m.lineupSnapshot.bench : []
+                    bench: Array.isArray(m.lineupSnapshot.bench) ? m.lineupSnapshot.bench : [],
+                    players: Array.isArray(m.lineupSnapshot.players) ? m.lineupSnapshot.players : []
                 } : null
             });
         }
@@ -2532,7 +2551,7 @@
         else if (tabName === 'standings') { renderFullStandingsSection(); }
         else if (tabName === 'calendar') { game.viewMonth = game.date.getMonth(); game.viewYear = game.date.getFullYear(); populatePresetClubsDropdown('sched-preset-club'); renderFifaPeriodsList(); renderPhysicalCalendar(); renderCalendarScheduleTab(); }
         else if (tabName === 'lineups') { renderLineupBuilderSelects(); renderSavedLineups(); }
-        else if (tabName === 'matches') { populatePresetClubsDropdown('match-preset-club'); renderMatchCompetitionsSelector(); renderMatchLineupSelector(); renderMatchesHistory(); }
+        else if (tabName === 'matches') { document.getElementById('match-ticket-price').value = game.structure.ticketPrice; populatePresetClubsDropdown('match-preset-club'); renderMatchCompetitionsSelector(); renderMatchLineupSelector(); renderMatchesHistory(); }
         else if (tabName === 'medical') renderMedicalAndSuspensionsTab();
         else if (tabName === 'structure') renderStructureTab();
         else if (tabName === 'trophies') renderTrophiesTab();
@@ -2735,7 +2754,9 @@
             return { id: cl.id, categoryId: cl.categoryId, name: cl.name, crest: cl.crest || "", color: cl.color || "#2563eb", atk: typeof cl.atk === 'number' ? cl.atk : 75, mid: typeof cl.mid === 'number' ? cl.mid : 75, def: typeof cl.def === 'number' ? cl.def : 75, players: (Array.isArray(cl.players) ? cl.players : []).map(function(pl) { return { name: pl.name, pos: pl.pos || "ATA", ovr: typeof pl.ovr === 'number' ? pl.ovr : 75 }; }) };
         });
 
-        game.structure = loaded.structure || { stadiumName: "Estádio Principal", stadiumCapacity: 25000, stadiumMaint: 1.8, ctName: "CT do Clube", ctLevel: 3, ctMaint: 1.2, staff: [] };
+        game.structure = Object.assign({ stadiumName: "Estádio Principal", stadiumCapacity: 25000, fanStrength: "mediana", ticketPrice: 50, stadiumMaint: 1.8, ctName: "CT do Clube", ctLevel: 3, ctMaint: 1.2, staff: [] }, loaded.structure || {});
+        if (["muito_fraca", "fraca", "mediana", "presente", "bem_presente"].indexOf(game.structure.fanStrength) < 0) game.structure.fanStrength = "mediana";
+        if (!isFinite(game.structure.ticketPrice) || game.structure.ticketPrice < 0) game.structure.ticketPrice = 50;
         if (!Array.isArray(game.structure.staff)) game.structure.staff = [];
         game.sponsors = Array.isArray(loaded.sponsors) ? loaded.sponsors : [];
         game.nextId = loaded.nextId || 2000;
@@ -2828,7 +2849,7 @@
         game.offers = []; game.feedLogs = []; game.youthPlayers = []; game.youthView = "base"; game.sponsors = [];
         game.activeNegotiation = null; game.activeScheduledMatchId = null; game.selectedEmailId = null;
         game.youthLastProcessedMonth = "2026-01"; game.youthNextGenerationMonth = "2026-04"; game.youthNextGenerationDateISO = createSafeLocalDate(2026, 3, 1).toISOString();
-        game.structure = { stadiumName: "Estádio São Januário", stadiumCapacity: 25000, stadiumMaint: 1.8, ctName: "CT Moacyr Barbosa", ctLevel: 3, ctMaint: 1.2, staff: [{ id: 901, name: "Comissão Técnica Base", role: "Técnico Principal", wage: 140 }] };
+        game.structure = { stadiumName: "Estádio São Januário", stadiumCapacity: 25000, fanStrength: "mediana", ticketPrice: 50, stadiumMaint: 1.8, ctName: "CT Moacyr Barbosa", ctLevel: 3, ctMaint: 1.2, staff: [{ id: 901, name: "Comissão Técnica Base", role: "Técnico Principal", wage: 140 }] };
 
         game.squad = [
             { id: 1, name: "Léo Jardim", kitNumber: 1, pos: "GOL", age: 29, ovr: 79, staminaAttr: 82, fitness: 100, value: 7.5, releaseClause: 25.0, contractYears: 3, wage: 180, agentProfile: "Profissional", happiness: 4, hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {} },
@@ -2879,18 +2900,57 @@
     }
 
     // ================= MODAL DE AÇÕES DO DIA NO CALENDÁRIO =================
+    function renderCalendarMatchReport(match) {
+        var box = document.getElementById('cal-match-report'), report = match.matchReport;
+        if (!report) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+        var scorers = Array.isArray(report.scorers) ? report.scorers : [];
+        var cards = Array.isArray(report.cards) ? report.cards : [];
+        var injuries = Array.isArray(report.injuries) ? report.injuries : [];
+        var lineup = match.lineupSnapshot;
+        var formation = lineup ? normalizeFormation(lineup.formation) : null;
+        var players = Array.isArray(lineup && lineup.players) ? lineup.players : [];
+        var playerForId = function(id) {
+            return players.find(function(player) { return String(player.id) === String(id); }) ||
+                game.squad.find(function(player) { return String(player.id) === String(id); }) || null;
+        };
+        var lineupHtml = '';
+        if (lineup && formation) {
+            var slots = FORMATION_PRESETS[formation];
+            lineupHtml = '<h4 style="margin:14px 0 8px;">Escalação — ' + escapeHtml(lineup.name || formation) + ' (' + escapeHtml(formation) + ')</h4><div class="formation-pitch" role="img" aria-label="Escalação visual ' + escapeHtml(formation) + '"><div class="pitch-center-circle"></div><div class="pitch-goal-area top"></div><div class="pitch-goal-area bottom"></div>' +
+                slots.map(function(slot, index) {
+                    var player = playerForId(lineup.starters[index]);
+                    return '<div class="formation-player-slot" style="left:' + slot.x + '%;top:' + slot.y + '%;"><span class="formation-position">' + escapeHtml(slot.role) + '</span><span class="formation-shirt-wrap"><span class="formation-shirt-placeholder" style="--kit-color:' + escapeHtml(game.clubColor || "#334155") + ';">' + escapeHtml(String(player && player.kitNumber || "·")) + '</span></span><span class="formation-player-rating" style="color:#e2e8f0;">' + escapeHtml(player ? player.name : "—") + '</span></div>';
+                }).join('') + '</div>';
+        }
+        var goalsHtml = scorers.length ? scorers.map(function(scorer) {
+            return '<li>' + escapeHtml(scorer.playerName || "Jogador") + ': ' + (Number(scorer.goals) || 0) + ' gol(s), ' + (Number(scorer.assists) || 0) + ' assistência(s)</li>';
+        }).join('') : '<li>Nenhum gol ou assistência individual registrado.</li>';
+        var cardsHtml = cards.length ? cards.map(function(card) {
+            return '<li>' + escapeHtml(card.playerName || "Jogador") + ' — ' + escapeHtml(card.label || "Cartão") + '</li>';
+        }).join('') : '<li>Nenhum cartão registrado.</li>';
+        var injuriesHtml = injuries.length ? injuries.map(function(name) { return '<li>' + escapeHtml(name) + '</li>'; }).join('') : '<li>Nenhuma lesão registrada.</li>';
+        var attendanceHtml = report.attendance ? '<div style="margin-top:8px;"><strong>Público:</strong> ' + (Number(report.attendance.homeFans) || 0).toLocaleString("pt-BR") + ' torcedor(es) do clube e ' + (Number(report.attendance.rivals) || 0).toLocaleString("pt-BR") + ' rival(is) — força da torcida: ' + escapeHtml(report.attendance.fanStrengthLabel || "—") + '.<br><strong>Ingressos:</strong> € ' + (Number(report.ticketPrice) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' × ' + (Number(report.attendance.homeFans) || 0).toLocaleString("pt-BR") + ' = <strong>€ ' + (Number(report.ticketRevenue) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong></div>' : '';
+        box.innerHTML = '<div style="text-align:center;font-size:1.15rem;font-weight:bold;margin-bottom:8px;">' + escapeHtml(report.homeTeam || game.clubName) + ' ' + (Number(report.homeScore) || 0) + ' × ' + (Number(report.awayScore) || 0) + ' ' + escapeHtml(report.awayTeam || match.opponent) + '</div>' +
+            '<div class="grid-3" style="margin-bottom:0;"><div><strong>Gols e assistências</strong><ul style="margin:6px 0;padding-left:20px;">' + goalsHtml + '</ul></div><div><strong>Cartões</strong><ul style="margin:6px 0;padding-left:20px;">' + cardsHtml + '</ul></div><div><strong>Lesões</strong><ul style="margin:6px 0;padding-left:20px;">' + injuriesHtml + '</ul></div></div>' +
+            attendanceHtml + lineupHtml;
+        box.classList.remove('hidden');
+    }
+
     window.openCalendarDayModal = function(matchId) {
         var sm = game.scheduledMatches.find(function(m) { return m.id === matchId; }); if (!sm) return;
         game.modalSelectedMatchId = sm.id;
         var dObj = parseAnyDateSafe(sm.dateISO), comp = game.competitions.find(function(c) { return c.id === sm.compId; });
-        document.getElementById('cal-day-modal').classList.remove('hidden');
+        document.getElementById('calendar-day-modal').classList.remove('hidden');
         document.getElementById('cal-day-edit-form').classList.add('hidden'); document.getElementById('cal-day-action-buttons').classList.remove('hidden');
         document.getElementById('cal-day-modal-title').innerText = '📅 ' + formatDateObj(dObj) + ' — vs ' + sm.opponent;
-        document.getElementById('cal-day-match-summary').innerHTML = '<div><strong>Adversário:</strong> ' + sm.opponent + ' (' + (sm.venue === 'away' ? '✈️ Fora' : '🏠 Casa') + ')</div><div><strong>Competição:</strong> ' + (comp ? comp.name : 'Partida Oficial') + '</div><div><strong>Status:</strong> ' + (sm.played ? ('<span style="color:#34d399;font-weight:bold;">' + sm.scoreText + '</span>') : '<span style="color:#fde047;font-weight:bold;">Agendado</span>') + '</div>';
+        document.getElementById('cal-day-match-summary').innerHTML = '<div><strong>Adversário:</strong> ' + escapeHtml(sm.opponent) + ' (' + (sm.venue === 'away' ? '✈️ Fora' : '🏠 Casa') + ')</div><div><strong>Competição:</strong> ' + escapeHtml(comp ? comp.name : 'Partida Oficial') + '</div><div><strong>Status:</strong> ' + (sm.played ? ('<span style="color:#34d399;font-weight:bold;">' + escapeHtml(sm.scoreText) + '</span>') : '<span style="color:#fde047;font-weight:bold;">Agendado</span>') + '</div>';
+        renderCalendarMatchReport(sm);
         document.getElementById('btn-cal-modal-result').classList.toggle('hidden', !!sm.played);
+        document.getElementById('btn-cal-modal-edit').classList.toggle('hidden', !!sm.played);
+        document.getElementById('btn-cal-modal-remove').innerText = sm.played ? '🗑️ Apagar resultado e excluir jogo' : '🗑️ Remover Partida';
     };
 
-    function closeCalendarDayModal() { game.modalSelectedMatchId = null; document.getElementById('cal-day-modal').classList.add('hidden'); }
+    function closeCalendarDayModal() { game.modalSelectedMatchId = null; document.getElementById('calendar-day-modal').classList.add('hidden'); }
 
     function openEditFormFromDayModal() {
         var sm = game.scheduledMatches.find(function(m) { return m.id === game.modalSelectedMatchId; }); if (!sm) return;
@@ -2919,9 +2979,18 @@
 
     function removeMatchFromDayModal() {
         var sm = game.scheduledMatches.find(function(m) { return m.id === game.modalSelectedMatchId; }); if (!sm) return;
-        if (!confirm("Remover a partida contra '" + sm.opponent + "' do calendário?")) return;
+        if (!confirm(sm.played ? "Apagar o resultado e excluir a partida contra '" + sm.opponent + "' do calendário?" : "Remover a partida contra '" + sm.opponent + "' do calendário?")) return;
+        if (sm.played && sm.matchReport) {
+            if (sm.matchReport.historyEntry) game.matchesHistory = game.matchesHistory.filter(function(entry) { return entry !== sm.matchReport.historyEntry; });
+            if (sm.matchReport.feedEntry) game.feedLogs = game.feedLogs.filter(function(entry) { return entry !== sm.matchReport.feedEntry; });
+            if (parseAnyDateSafe(sm.dateISO).getFullYear() === game.seasonYear) {
+                if (sm.matchReport.clubScore > sm.matchReport.opponentScore) { game.seasonWins = Math.max(0, game.seasonWins - 1); game.seasonPoints = Math.max(0, game.seasonPoints - 3); }
+                else if (sm.matchReport.clubScore === sm.matchReport.opponentScore) game.seasonPoints = Math.max(0, game.seasonPoints - 1);
+                else game.seasonLosses = Math.max(0, game.seasonLosses - 1);
+            }
+        }
         game.scheduledMatches = game.scheduledMatches.filter(function(m) { return m.id !== sm.id; });
-        saveGameToLocalStorage(); closeCalendarDayModal(); renderPhysicalCalendar(); renderCalendarScheduleTab(); updateAllUI();
+        saveGameToLocalStorage(); closeCalendarDayModal(); renderMatchesHistory(); renderFeedFromLogs(); renderStructureTab(); renderPhysicalCalendar(); renderCalendarScheduleTab(); updateAllUI();
     }
 
     function isDateInFifaPeriod(dObj) {
@@ -3311,6 +3380,30 @@
     function addCardRow() { var opts = getActiveMatchParticipantPlayers().map(function(p) { return '<option value="' + p.id + '">' + p.name + '</option>'; }).join(''); if (!opts) return alert("Sem jogadores aptos."); var d = document.createElement('div'); d.className = 'goal-row'; d.innerHTML = '<select class="card-player-select" style="flex:2;">' + opts + '</select><select class="card-type-select" style="flex:1.5;"><option value="yellow">🟨 Amarelo</option><option value="two_yellow">🟨🟥 2 Amarelos</option><option value="direct_red">🟥 Vermelho</option></select><button type="button" class="btn-danger" style="padding:8px;" onclick="this.parentElement.remove()">X</button>'; document.getElementById('cards-list').appendChild(d); }
     function addMatchInjuryRow() { var opts = getActiveMatchParticipantPlayers().map(function(p) { return '<option value="' + p.id + '">' + p.name + '</option>'; }).join(''); if (!opts) return alert("Sem jogadores aptos."); var d = document.createElement('div'); d.className = 'goal-row'; d.innerHTML = '<select class="injury-player-select" style="flex:1;">' + opts + '</select><button type="button" class="btn-danger" style="padding:8px;" onclick="this.parentElement.remove()">X</button>'; document.getElementById('match-injuries-list').appendChild(d); }
 
+    function getMatchAttendance(venue) {
+        var tiers = {
+            muito_fraca: { min: 0.05, max: 0.15, label: "Muito fraca" },
+            fraca: { min: 0.15, max: 0.30, label: "Fraca" },
+            mediana: { min: 0.30, max: 0.50, label: "Mediana" },
+            presente: { min: 0.50, max: 0.75, label: "Presente" },
+            bem_presente: { min: 0.75, max: 0.95, label: "Bem presente" }
+        };
+        var capacity = Math.max(1, parseInt(game.structure.stadiumCapacity, 10) || 1);
+        var strength = tiers[game.structure.fanStrength] ? game.structure.fanStrength : "mediana";
+        if (venue !== "home") return { homeFans: 0, rivals: 0, capacity: capacity, fanStrength: strength, fanStrengthLabel: tiers[strength].label };
+        var rivals = Math.floor(capacity * 0.05);
+        var availableSeats = capacity - rivals;
+        var minFans = Math.min(availableSeats, Math.floor(capacity * tiers[strength].min));
+        var maxFans = Math.min(availableSeats, Math.floor(capacity * tiers[strength].max));
+        return {
+            homeFans: minFans + Math.floor(Math.random() * (maxFans - minFans + 1)),
+            rivals: rivals,
+            capacity: capacity,
+            fanStrength: strength,
+            fanStrengthLabel: tiers[strength].label
+        };
+    }
+
     function saveMatch() {
         var lin = game.lineups.find(function(l) { return l.id === parseInt(document.getElementById('match-lineup-select').value, 10); });
         var comp = game.competitions.find(function(c) { return c.id === parseInt(document.getElementById('match-comp-select').value, 10); });
@@ -3335,10 +3428,15 @@
             name: lin.name,
             formation: normalizeFormation(draft.formation),
             starters: matchStarters.slice(),
-            bench: matchBench.slice()
+            bench: matchBench.slice(),
+            players: matchStarters.concat(matchBench).map(function(id) {
+                var player = game.squad.find(function(item) { return item.id === id; });
+                return player ? { id: player.id, name: player.name, kitNumber: player.kitNumber, pos: player.pos, ovr: player.ovr } : null;
+            }).filter(Boolean)
         };
 
         var opp = document.getElementById('match-opp').value.trim() || "Adversário", venue = document.getElementById('match-venue-select').value || 'home', myS = parseNum(document.getElementById('match-my-score').value, 0), oppS = parseNum(document.getElementById('match-opp-score').value, 0);
+        var ticketPrice = Math.round(Math.max(0, parseNum(document.getElementById('match-ticket-price').value, game.structure.ticketPrice || 0)) * 100) / 100;
 
         var sm = game.activeScheduledMatchId ? game.scheduledMatches.find(function(m) { return m.id === game.activeScheduledMatchId; }) : getUnplayedMatchForDate(game.date);
         if (!sm) {
@@ -3348,7 +3446,7 @@
 
         game.lastPlayedCompName = comp.name;
         game.lastPlayedCompId = comp.id;
-        if (sm) { sm.played = true; sm.scoreText = game.clubName + " " + myS + " x " + oppS + " " + opp; sm.lineupSnapshot = lineupSnapshot; game.activeScheduledMatchId = null; document.getElementById('scheduled-match-active-indicator').classList.add('hidden'); }
+        if (sm) { sm.played = true; sm.opponent = opp; sm.venue = venue; sm.compId = comp.id; sm.scoreText = game.clubName + " " + myS + " x " + oppS + " " + opp; sm.lineupSnapshot = lineupSnapshot; game.activeScheduledMatchId = null; document.getElementById('scheduled-match-active-indicator').classList.add('hidden'); }
         else { var oppVis = findOpponentVisualByName(opp); game.scheduledMatches.push({ id: game.nextId++, dateISO: parseAnyDateSafe(game.date).toISOString(), venue: venue, opponent: opp, opponentColor: oppVis.color, opponentCrest: oppVis.crest, compId: comp.id, played: true, scoreText: game.clubName + " " + myS + " x " + oppS + " " + opp, lineupSnapshot: lineupSnapshot }); }
 
         var preSusp = [];
@@ -3357,14 +3455,16 @@
         matchStarters.forEach(function(id) { var p = game.squad.find(function(x) { return x.id === id; }); if (p && !p.injury && preSusp.indexOf(id) === -1) { p.hiddenMatches += 1; p.fitness = Math.max(25, p.fitness - Math.max(8, Math.round(28 - (p.staminaAttr || 75) * 0.16))); } });
         document.querySelectorAll('.sub-entered-checkbox:checked').forEach(function(chk) { var p = game.squad.find(function(x) { return x.id === parseInt(chk.value, 10); }); if (p && preSusp.indexOf(p.id) === -1) { p.hiddenMatches += 1; p.fitness = Math.max(30, p.fitness - Math.max(4, Math.round(14 - (p.staminaAttr || 75) * 0.08))); } });
 
-        var sSels = document.querySelectorAll('.scorer-select'), gQs = document.querySelectorAll('.scorer-goals'), aQs = document.querySelectorAll('.scorer-assists'), dets = [];
-        for (var j = 0; j < sSels.length; j++) { var p = game.squad.find(function(x) { return x.id === parseInt(sSels[j].value, 10); }); var gc = parseNum(gQs[j].value, 0), ac = parseNum(aQs[j].value, 0); if (p && (gc > 0 || ac > 0)) { p.hiddenGoals += gc; p.hiddenAssists += ac; p.value = Math.round((p.value + gc * 0.3 + ac * 0.15) * 10) / 10; dets.push(p.name + " (" + gc + "G/" + ac + "A)"); } }
+        var sSels = document.querySelectorAll('.scorer-select'), gQs = document.querySelectorAll('.scorer-goals'), aQs = document.querySelectorAll('.scorer-assists'), dets = [], scorerDetails = [];
+        for (var j = 0; j < sSels.length; j++) { var p = game.squad.find(function(x) { return x.id === parseInt(sSels[j].value, 10); }); var gc = parseNum(gQs[j].value, 0), ac = parseNum(aQs[j].value, 0); if (p && (gc > 0 || ac > 0)) { p.hiddenGoals += gc; p.hiddenAssists += ac; p.value = Math.round((p.value + gc * 0.3 + ac * 0.15) * 10) / 10; dets.push(p.name + " (" + gc + "G/" + ac + "A)"); scorerDetails.push({ playerName: p.name, goals: gc, assists: ac }); } }
 
-        var cpSels = document.querySelectorAll('.card-player-select'), ctSels = document.querySelectorAll('.card-type-select');
+        var cpSels = document.querySelectorAll('.card-player-select'), ctSels = document.querySelectorAll('.card-type-select'), cardDetails = [];
         for (var k = 0; k < cpSels.length; k++) {
             var cp = game.squad.find(function(x) { return x.id === parseInt(cpSels[k].value, 10); }); if (!cp) continue;
             if (!cp.compStats) cp.compStats = {}; if (!cp.compStats[comp.id]) cp.compStats[comp.id] = { yellows: 0, suspendedMatches: 0 };
             var st = cp.compStats[comp.id], previousSuspensions = st.suspendedMatches;
+            var cardLabel = ctSels[k].value === 'yellow' ? "Amarelo" : (ctSels[k].value === 'two_yellow' ? "Dois amarelos" : "Vermelho direto");
+            cardDetails.push({ playerName: cp.name, type: ctSels[k].value, label: cardLabel });
             if (ctSels[k].value === 'yellow') { st.yellows += 1; if (st.yellows >= comp.yellowLimit) { st.yellows -= comp.yellowLimit; st.suspendedMatches += 1; } }
             else if (ctSels[k].value === 'two_yellow') st.suspendedMatches += comp.twoYellowBan; else st.suspendedMatches += comp.directRedBan;
             if (st.suspendedMatches > previousSuspensions) {
@@ -3372,13 +3472,36 @@
             }
         }
 
-        document.querySelectorAll('.injury-player-select').forEach(function(el) { var ip = game.squad.find(function(x) { return x.id === parseInt(el.value, 10); }); if (ip && !ip.injury) ip.injury = { status: 'pending', severity: null, returnDateISO: null, durationText: '' }; });
+        var injuryDetails = [];
+        document.querySelectorAll('.injury-player-select').forEach(function(el) { var ip = game.squad.find(function(x) { return x.id === parseInt(el.value, 10); }); if (ip) { injuryDetails.push(ip.name); if (!ip.injury) ip.injury = { status: 'pending', severity: null, returnDateISO: null, durationText: '' }; } });
 
         if (myS > oppS) { game.seasonWins++; game.seasonPoints += 3; }
         else if (myS === oppS) game.seasonPoints += 1;
         else game.seasonLosses++;
         var rec = "<strong>[" + formatDateObj(game.date) + " | " + (venue === 'away' ? 'Fora' : 'Casa') + " | " + comp.name + "] " + game.clubName + " " + myS + " x " + oppS + " " + opp + "</strong>" + (dets.length ? " | " + dets.join(", ") : "");
-        game.matchesHistory.unshift(rec); addFeed("⚽ " + rec); document.getElementById('match-opp').value = '';
+        var attendance = getMatchAttendance(venue), ticketRevenue = Math.round(attendance.homeFans * ticketPrice * 100) / 100;
+        var matchReport = {
+            homeTeam: venue === "away" ? opp : game.clubName,
+            awayTeam: venue === "away" ? game.clubName : opp,
+            homeScore: venue === "away" ? oppS : myS,
+            awayScore: venue === "away" ? myS : oppS,
+            clubScore: myS,
+            opponentScore: oppS,
+            competitionName: comp.name,
+            scorers: scorerDetails,
+            cards: cardDetails,
+            injuries: injuryDetails,
+            attendance: attendance,
+            ticketPrice: ticketPrice,
+            ticketRevenue: ticketRevenue
+        };
+        game.matchesHistory.unshift(rec);
+        matchReport.historyEntry = rec;
+        matchReport.feedEntry = addFeed("⚽ " + rec);
+        var savedMatch = sm || game.scheduledMatches[game.scheduledMatches.length - 1];
+        if (savedMatch) savedMatch.matchReport = matchReport;
+        document.getElementById('match-opp').value = '';
+        document.getElementById('match-ticket-price').value = game.structure.ticketPrice;
         saveGameToLocalStorage(); updateAllUI(); onMatchLineupSelected(); renderMatchesHistory();
     }
 
@@ -3424,10 +3547,15 @@
     }
 
     function renderStructureTab() {
-        var st = game.structure; document.getElementById('struct-stadium-name').value = st.stadiumName; document.getElementById('struct-stadium-cap').value = st.stadiumCapacity; document.getElementById('struct-stadium-maint').value = st.stadiumMaint; document.getElementById('struct-club-color').value = game.clubColor; document.getElementById('struct-ct-name').value = st.ctName; document.getElementById('struct-ct-level').value = st.ctLevel; document.getElementById('struct-ct-maint').value = st.ctMaint; document.getElementById('struct-club-crest').value = game.clubCrest;
+        var st = game.structure; document.getElementById('struct-stadium-name').value = st.stadiumName; document.getElementById('struct-stadium-cap').value = st.stadiumCapacity; document.getElementById('struct-fan-strength').value = st.fanStrength || "mediana"; document.getElementById('struct-ticket-price').value = st.ticketPrice; document.getElementById('struct-stadium-maint').value = st.stadiumMaint; document.getElementById('struct-club-color').value = game.clubColor; document.getElementById('struct-ct-name').value = st.ctName; document.getElementById('struct-ct-level').value = st.ctLevel; document.getElementById('struct-ct-maint').value = st.ctMaint; document.getElementById('struct-club-crest').value = game.clubCrest;
         renderClubKitPreview("home"); renderClubKitPreview("away");
         document.getElementById('staff-list-container').innerHTML = st.staff.map(function(m) { return '<div class="lineup-card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;"><div><strong>' + m.name + '</strong> — ' + m.role + ' (€ ' + m.wage + ' mil/mês)</div><button type="button" class="btn-danger" style="padding:3px 8px;font-size:0.72rem;" onclick="removeStaffMember(' + m.id + ')">X</button></div>'; }).join('');
         var costs = getTotalAnnualStructureCosts(); document.getElementById('structure-costs-summary').innerHTML = 'Comissão: <strong>€ ' + costs.staffMonthly + ' mil/mês</strong> (€ ' + costs.staffAnnualMillions.toFixed(2) + 'M/ano) | Manutenção: <strong>€ ' + costs.maintAnnualMillions.toFixed(2) + 'M/ano</strong> (inclui Base € ' + costs.baseAnnualMillions.toFixed(2) + 'M) | Total: <strong style="color:#f87171;">€ ' + costs.totalAnnualMillions.toFixed(2) + 'M</strong>';
+        var ticketIncome = game.scheduledMatches.reduce(function(total, match) {
+            var matchYear = parseAnyDateSafe(match.dateISO).getFullYear();
+            return total + (matchYear === game.seasonYear && match.matchReport ? (Number(match.matchReport.ticketRevenue) || 0) : 0);
+        }, 0);
+        document.getElementById('structure-ticket-income').innerHTML = '🎟️ Arrecadação com ingressos na temporada: <strong style="color:#34d399;">€ ' + ticketIncome.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong><div style="font-size:0.76rem;color:var(--text-muted);">Valor informativo; não é adicionado ao caixa do clube.</div>';
         renderSponsors();
         renderBasePlayers();
     }
@@ -3485,7 +3613,7 @@
         if (!document.getElementById("section-lineups").classList.contains("hidden")) renderLineupBuilderSelects();
     };
 
-    function saveStructureSettings() { game.structure.stadiumName = document.getElementById('struct-stadium-name').value.trim() || "Estádio Principal"; game.structure.stadiumCapacity = parseInt(document.getElementById('struct-stadium-cap').value, 10) || 20000; game.structure.stadiumMaint = parseNum(document.getElementById('struct-stadium-maint').value, 0); game.clubColor = document.getElementById('struct-club-color').value || "#111827"; game.structure.ctName = document.getElementById('struct-ct-name').value.trim() || "CT do Clube"; game.structure.ctLevel = parseInt(document.getElementById('struct-ct-level').value, 10) || 3; game.structure.ctMaint = parseNum(document.getElementById('struct-ct-maint').value, 0); game.clubCrest = document.getElementById('struct-club-crest').value.trim(); saveGameToLocalStorage(); renderStructureTab(); updateAllUI(); renderMainMenuStandingsWidget(); renderFullStandingsSection(); }
+    function saveStructureSettings() { game.structure.stadiumName = document.getElementById('struct-stadium-name').value.trim() || "Estádio Principal"; game.structure.stadiumCapacity = Math.max(1, parseInt(document.getElementById('struct-stadium-cap').value, 10) || 20000); game.structure.fanStrength = document.getElementById('struct-fan-strength').value || "mediana"; game.structure.ticketPrice = Math.round(Math.max(0, parseNum(document.getElementById('struct-ticket-price').value, 50)) * 100) / 100; game.structure.stadiumMaint = parseNum(document.getElementById('struct-stadium-maint').value, 0); game.clubColor = document.getElementById('struct-club-color').value || "#111827"; game.structure.ctName = document.getElementById('struct-ct-name').value.trim() || "CT do Clube"; game.structure.ctLevel = parseInt(document.getElementById('struct-ct-level').value, 10) || 3; game.structure.ctMaint = parseNum(document.getElementById('struct-ct-maint').value, 0); game.clubCrest = document.getElementById('struct-club-crest').value.trim(); saveGameToLocalStorage(); renderStructureTab(); updateAllUI(); renderMainMenuStandingsWidget(); renderFullStandingsSection(); }
     function addStaffMember() { var name = document.getElementById('staff-name').value.trim(); if (!name) return alert("Digite o nome."); game.structure.staff.push({ id: game.nextId++, name: name, role: document.getElementById('staff-role').value, wage: parseNum(document.getElementById('staff-wage').value, 100) }); document.getElementById('staff-name').value = ''; saveGameToLocalStorage(); renderStructureTab(); }
     window.removeStaffMember = function(id) { game.structure.staff = game.structure.staff.filter(function(s) { return s.id !== id; }); saveGameToLocalStorage(); renderStructureTab(); };
 
@@ -4018,7 +4146,7 @@
             return '<div class="offer-item' + (off.isClauseTriggered ? ' release-clause-offer' : '') + '"><div>' + (off.isClauseTriggered ? '<span class="window-badge day-status-match" style="margin-bottom:4px;">🚨 MULTA ACIONADA</span><br>' : '') + '<strong>' + escapeHtml(off.buyer.name) + '</strong> ➔ ' + escapeHtml(off.player.name) + '<div style="font-size:0.8rem;color:var(--text-muted);">€ ' + off.fixed + 'M • ' + escapeHtml(off.desireLabel) + '</div>' + (waiting ? '<div style="font-size:0.76rem;color:#fbbf24;">Resposta aguardando durante a janela de transferências.</div>' : '') + '</div><button type="button" class="' + (off.isClauseTriggered ? 'btn-warning' : 'btn-blue') + '"' + (blocked ? ' disabled' : '') + ' title="' + buttonTitle + '" onclick="openSaleModal(' + off.id + ')">' + buttonLabel + '</button></div>';
         }).join('');
     }
-    function addFeed(html) { var nDate = parseAnyDateSafe(game.date); var entry = '<span>[' + String(nDate.getDate()).padStart(2, '0') + '/' + MONTHS_PT[nDate.getMonth()] + ']</span> ' + html; game.feedLogs.unshift(entry); if (game.feedLogs.length > 90) game.feedLogs.pop(); var box = document.getElementById('calendar-feed'); if (box) { var d = document.createElement('div'); d.className = 'feed-item'; d.innerHTML = entry; box.insertBefore(d, box.firstChild); } }
+    function addFeed(html) { var nDate = parseAnyDateSafe(game.date); var entry = '<span>[' + String(nDate.getDate()).padStart(2, '0') + '/' + MONTHS_PT[nDate.getMonth()] + ']</span> ' + html; game.feedLogs.unshift(entry); if (game.feedLogs.length > 90) game.feedLogs.pop(); var box = document.getElementById('calendar-feed'); if (box) { var d = document.createElement('div'); d.className = 'feed-item'; d.innerHTML = entry; box.insertBefore(d, box.firstChild); } return entry; }
     function renderFeedFromLogs() { var box = document.getElementById('calendar-feed'); if (box) box.innerHTML = game.feedLogs.map(function(e) { return '<div class="feed-item">' + e + '</div>'; }).join(''); }
 
     function addPlayer() {
