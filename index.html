@@ -1178,6 +1178,7 @@
                                 <div><label>Forma da transferência</label><select id="buy-type"><option value="purchase">Compra definitiva</option><option value="loan">Empréstimo</option></select></div>
                             </div>
                             <button type="button" class="btn-full" id="btn-begin-transfer-offer" onclick="beginOutgoingTransferOffer()">Começar proposta</button>
+                            <div id="outgoing-proposal-limit" style="font-size:0.8rem;color:var(--text-muted);margin-top:7px;"></div>
                         </div>
                         <div>
                             <h4>Propostas recebidas por seus jogadores</h4>
@@ -1579,7 +1580,7 @@
         managerName: "Treinador", clubStars: 3, boardStrictness: "normal", boardConfidence: 100,
         careerHistory: [], objectives: [], seasonBudgetBaseline: 15, purchasesThisSeason: 0,
         seasonWins: 0, seasonLosses: 0, seasonPoints: 0, emails: [], selectedEmailId: null,
-        pendingSaleAction: null, awaitingNewClub: false,
+        pendingSaleActions: [], outgoingProposalDate: null, outgoingProposalsToday: 0, awaitingNewClub: false,
         windows: [{ startMonth: 0, endMonth: 1 }, { startMonth: 6, endMonth: 7 }],
         fifaPeriods: [],
         apiConfig: { url: "", token: "", lastSync: null },
@@ -2618,12 +2619,15 @@
     }
 
     function buildFullSavePayload() {
+        persistActiveSaleNegotiation();
+        syncOutgoingProposalsToday();
         return {
             version: 11.0, clubName: game.clubName, clubColor: game.clubColor, clubCrest: game.clubCrest,
             managerName: game.managerName, clubStars: game.clubStars, boardStrictness: game.boardStrictness, boardConfidence: game.boardConfidence,
             careerHistory: game.careerHistory, objectives: game.objectives, seasonBudgetBaseline: game.seasonBudgetBaseline,
             purchasesThisSeason: game.purchasesThisSeason, seasonWins: game.seasonWins, seasonLosses: game.seasonLosses,
-            seasonPoints: game.seasonPoints, emails: game.emails, pendingSaleAction: game.pendingSaleAction,
+            seasonPoints: game.seasonPoints, emails: game.emails, pendingSaleActions: game.pendingSaleActions,
+            outgoingProposalDate: game.outgoingProposalDate, outgoingProposalsToday: game.outgoingProposalsToday,
             awaitingNewClub: game.awaitingNewClub,
             budget: game.budget, seasonYear: game.seasonYear, dateISO: game.date.toISOString(),
             windows: game.windows, fifaPeriods: game.fifaPeriods,
@@ -2820,7 +2824,11 @@
         game.seasonLosses = typeof loaded.seasonLosses === "number" ? loaded.seasonLosses : 0;
         game.seasonPoints = typeof loaded.seasonPoints === "number" ? loaded.seasonPoints : 0;
         game.emails = Array.isArray(loaded.emails) ? loaded.emails : [];
-        game.pendingSaleAction = loaded.pendingSaleAction && typeof loaded.pendingSaleAction === "object" ? loaded.pendingSaleAction : null;
+        game.pendingSaleActions = Array.isArray(loaded.pendingSaleActions)
+            ? loaded.pendingSaleActions.filter(function(action) { return action && typeof action === "object"; })
+            : (loaded.pendingSaleAction && typeof loaded.pendingSaleAction === "object" ? [loaded.pendingSaleAction] : []);
+        game.outgoingProposalDate = typeof loaded.outgoingProposalDate === "string" ? loaded.outgoingProposalDate : null;
+        game.outgoingProposalsToday = Math.max(0, parseInt(loaded.outgoingProposalsToday, 10) || 0);
         game.awaitingNewClub = loaded.awaitingNewClub === true;
         game.budget = typeof loaded.budget === 'number' ? loaded.budget : 15.0;
         game.date = parseAnyDateSafe(loaded.dateISO || loaded.date || createSafeLocalDate(2026, 0, 1));
@@ -2954,7 +2962,8 @@
         game.awaitingNewClub = false; game.boardConfidence = 100;
         game.date = createSafeLocalDate(2026, 0, 1); game.viewMonth = 0; game.viewYear = 2026; game.seasonYear = 2026;
         game.seasonBudgetBaseline = game.budget; game.purchasesThisSeason = 0; game.seasonWins = 0; game.seasonLosses = 0; game.seasonPoints = 0;
-        game.objectives = []; game.emails = []; game.selectedEmailId = null; game.pendingSaleAction = null;
+        game.objectives = []; game.emails = []; game.selectedEmailId = null; game.pendingSaleActions = [];
+        game.outgoingProposalDate = getGameDateKey(game.date); game.outgoingProposalsToday = 0;
         game.offers = []; game.feedLogs = []; game.youthPlayers = []; game.youthView = "base"; game.sponsors = [];
         game.activeNegotiation = null; game.activeScheduledMatchId = null; game.selectedEmailId = null;
         game.youthLastProcessedMonth = "2026-01"; game.youthNextGenerationMonth = "2026-04"; game.youthNextGenerationDateISO = createSafeLocalDate(2026, 3, 1).toISOString();
@@ -4248,13 +4257,68 @@
         if (!box) return;
         var windowOpen = isTransferWindowOpen();
         box.innerHTML = game.offers.length === 0 ? '<p style="color:var(--text-muted);font-size:0.88rem;">Nenhuma proposta na mesa.</p>' : game.offers.map(function(off) {
-            var waiting = game.pendingSaleAction && game.pendingSaleAction.offerId === off.id;
-            var blocked = (game.pendingSaleAction && !waiting) || !windowOpen;
-            var buttonLabel = !windowOpen ? "Janela fechada" : (blocked ? "Aguarde" : "Abrir");
-            var buttonTitle = !windowOpen ? "Negociações disponíveis durante a janela de transferências" : (blocked ? "Aguarde a resposta pendente" : "");
+            var waiting = !!getPendingSaleAction(off.id);
+            var blocked = !windowOpen;
+            var buttonLabel = !windowOpen ? "Janela fechada" : (waiting ? "Pendente" : "Abrir");
+            var buttonTitle = !windowOpen ? "Negociações disponíveis durante a janela de transferências" : (waiting ? "Esta proposta já tem uma resposta pendente" : "");
             return '<div class="offer-item' + (off.isClauseTriggered ? ' release-clause-offer' : '') + '"><div>' + (off.isClauseTriggered ? '<span class="window-badge day-status-match" style="margin-bottom:4px;">🚨 MULTA ACIONADA</span><br>' : '') + '<strong>' + escapeHtml(off.buyer.name) + '</strong> ➔ ' + escapeHtml(off.player.name) + '<div style="font-size:0.8rem;color:var(--text-muted);">€ ' + off.fixed + 'M • ' + escapeHtml(off.desireLabel) + '</div>' + (waiting ? '<div style="font-size:0.76rem;color:#fbbf24;">Resposta aguardando durante a janela de transferências.</div>' : '') + '</div><button type="button" class="' + (off.isClauseTriggered ? 'btn-warning' : 'btn-blue') + '"' + (blocked ? ' disabled' : '') + ' title="' + buttonTitle + '" onclick="openSaleModal(' + off.id + ')">' + buttonLabel + '</button></div>';
         }).join('');
     }
+
+    function getPendingSaleAction(offerId) {
+        return (game.pendingSaleActions || []).find(function(action) { return action.offerId === offerId; }) || null;
+    }
+
+    function activateSaleNegotiation(offer) {
+        persistActiveSaleNegotiation();
+        var saved = offer.negotiationState && typeof offer.negotiationState === "object" ? offer.negotiationState : {};
+        game.activeNegotiation = {
+            offer: offer,
+            patience: parseNum(saved.patience, parseNum(offer.patience, 100)),
+            round: parseInt(saved.round, 10) || 1,
+            convinceUsed: saved.convinceUsed === true,
+            isOver: saved.isOver === true
+        };
+        return game.activeNegotiation;
+    }
+
+    function persistActiveSaleNegotiation() {
+        var negotiation = game.activeNegotiation;
+        if (!negotiation || !negotiation.offer) return;
+        negotiation.offer.negotiationState = {
+            patience: negotiation.patience,
+            round: negotiation.round,
+            convinceUsed: negotiation.convinceUsed === true,
+            isOver: negotiation.isOver === true
+        };
+    }
+
+    function isSaleModalShowingOffer(offerId) {
+        var modal = document.getElementById("sale-modal");
+        return !!modal && !modal.classList.contains("hidden") && Number(modal.dataset.offerId) === Number(offerId);
+    }
+
+    function getGameDateKey(date) {
+        var current = parseAnyDateSafe(date || game.date);
+        return current.getFullYear() + "-" + String(current.getMonth() + 1).padStart(2, "0") + "-" + String(current.getDate()).padStart(2, "0");
+    }
+
+    function syncOutgoingProposalsToday() {
+        var dateKey = getGameDateKey(game.date);
+        if (game.outgoingProposalDate !== dateKey) {
+            game.outgoingProposalDate = dateKey;
+            game.outgoingProposalsToday = 0;
+        }
+        game.outgoingProposalsToday = Math.max(0, parseInt(game.outgoingProposalsToday, 10) || 0);
+        return game.outgoingProposalsToday;
+    }
+
+    function renderOutgoingProposalLimit() {
+        var count = syncOutgoingProposalsToday();
+        var label = document.getElementById("outgoing-proposal-limit");
+        if (label) label.textContent = "Propostas de compra/empréstimo hoje: " + count + "/5";
+    }
+
     function addFeed(html) { var nDate = parseAnyDateSafe(game.date); var entry = '<span>[' + String(nDate.getDate()).padStart(2, '0') + '/' + MONTHS_PT[nDate.getMonth()] + ']</span> ' + html; game.feedLogs.unshift(entry); if (game.feedLogs.length > 90) game.feedLogs.pop(); var box = document.getElementById('calendar-feed'); if (box) { var d = document.createElement('div'); d.className = 'feed-item'; d.innerHTML = entry; box.insertBefore(d, box.firstChild); } return entry; }
     function renderFeedFromLogs() { var box = document.getElementById('calendar-feed'); if (box) box.innerHTML = game.feedLogs.map(function(e) { return '<div class="feed-item">' + e + '</div>'; }).join(''); }
 
@@ -4270,32 +4334,46 @@
     window.removePlayer = function(id) { game.squad = game.squad.filter(function(p) { return p.id !== id; }); game.offers = game.offers.filter(function(o) { return o.player.id !== id; }); game.lineups.forEach(function(l) { l.starters = l.starters.filter(function(x) { return x !== id; }); l.bench = l.bench.filter(function(x) { return x !== id; }); }); saveGameToIndexedDB(); updateAllUI(); };
 
     function processPendingSaleAction() {
-        var pending = game.pendingSaleAction;
-        if (!pending || !isTransferWindowOpen() || parseAnyDateSafe(game.date) < parseAnyDateSafe(pending.dueDateISO)) return;
-        game.pendingSaleAction = null;
-        var offer = game.offers.find(function(item) { return item.id === pending.offerId; });
-        if (!offer) { saveGameToIndexedDB(); return; }
-        if (!game.activeNegotiation || game.activeNegotiation.offer.id !== offer.id) {
-            game.activeNegotiation = { offer: offer, patience: offer.patience, round: 1, convinceUsed: false, isOver: false };
+        if (!isTransferWindowOpen() || !Array.isArray(game.pendingSaleActions) || !game.pendingSaleActions.length) return;
+        var now = parseAnyDateSafe(game.date);
+        var dueActions = [];
+        game.pendingSaleActions = game.pendingSaleActions.filter(function(action) {
+            if (parseAnyDateSafe(action.dueDateISO) <= now) {
+                dueActions.push(action);
+                return false;
+            }
+            return true;
+        });
+        if (!dueActions.length) return;
+
+        dueActions.forEach(function(pending) {
+            var offer = game.offers.find(function(item) { return item.id === pending.offerId; });
+            if (!offer) return;
+            activateSaleNegotiation(offer);
+            if (pending.action === "accept" || pending.action === "clause") {
+                evaluatePlayerFinalDecision(offer, pending.action === "accept");
+            } else if (pending.action === "reject") {
+                game.offers = game.offers.filter(function(item) { return item.id !== offer.id; });
+                if (offer.player.happiness <= 3 && offer.desireRole !== "rotation") offer.player.happiness = Math.max(0, offer.player.happiness - 1);
+                finishSaleNegotiation(false, "seller", "Recusamos a oferta.");
+            } else if (pending.action === "convince") {
+                if (offer.player.happiness < 5) offer.player.happiness += 1;
+                game.activeNegotiation.convinceUsed = true;
+                evaluatePlayerFinalDecision(offer, false);
+            } else if (pending.action === "counter") {
+                executeCounterDemand(pending.demandFixed);
+            }
+            persistActiveSaleNegotiation();
+            addEmail("Departamento de Transferências", "transferencias@" + normalizeClubKey(game.clubName).replace(/_/g, "") + ".com", "Atualização de negociação", "Chegou uma resposta de " + offer.buyer.name + " sobre a proposta por " + offer.player.name + ". Consulte Transferências para continuar.");
+        });
+
+        var modal = document.getElementById("sale-modal");
+        game.activeNegotiation = null;
+        if (modal && !modal.classList.contains("hidden")) {
+            var visibleOffer = game.offers.find(function(item) { return Number(item.id) === Number(modal.dataset.offerId); });
+            if (visibleOffer) activateSaleNegotiation(visibleOffer);
+            if (game.activeNegotiation && isSaleModalShowingOffer(game.activeNegotiation.offer.id)) refreshSaleNegotiationControls();
         }
-        if (pending.action === "accept" || pending.action === "clause") {
-            evaluatePlayerFinalDecision(offer, pending.action === "accept");
-        } else if (pending.action === "reject") {
-            game.offers = game.offers.filter(function(item) { return item.id !== offer.id; });
-            if (offer.player.happiness <= 3 && offer.desireRole !== "rotation") offer.player.happiness = Math.max(0, offer.player.happiness - 1);
-            finishSaleNegotiation(false, "seller", "Recusamos a oferta.");
-        } else if (pending.action === "convince") {
-            if (offer.player.happiness < 5) offer.player.happiness += 1;
-            game.activeNegotiation.convinceUsed = true;
-            evaluatePlayerFinalDecision(offer, false);
-        } else if (pending.action === "counter") {
-            executeCounterDemand(pending.demandFixed);
-        }
-        addEmail("Departamento de Transferências", "transferencias@" + normalizeClubKey(game.clubName).replace(/_/g, "") + ".com", "Atualização de negociação", "Chegou uma resposta de " + offer.buyer.name + " sobre a proposta por " + offer.player.name + ". Consulte Transferências para continuar.");
-        var responseStatus = document.getElementById("sale-response-status");
-        responseStatus.classList.add("hidden");
-        responseStatus.innerText = "";
-        document.getElementById("btn-close-pending-sale-modal").classList.add("hidden");
         saveGameToIndexedDB();
         updateAllUI();
     }
@@ -4310,6 +4388,7 @@
             if (cur.getFullYear() === game.seasonYear && cur.getMonth() === 11 && cur.getDate() === 31) break;
             cur = createSafeLocalDate(cur.getFullYear(), cur.getMonth(), cur.getDate() + 1);
             game.date = cur;
+            syncOutgoingProposalsToday();
             checkDailyInjuryAndFitnessRecovery();
             processMonthlySystem();
             processAsyncEventQueue();
@@ -4433,6 +4512,7 @@
     window.sendOutgoingTransferOffer = function() {
         if (!isTransferWindowOpen()) return alert("A janela de transferências está fechada.");
         if (!pendingOutgoingTransferDraft) return alert("Comece uma proposta antes de enviá-la.");
+        if (syncOutgoingProposalsToday() >= 5) return alert("Você já enviou o limite de 5 propostas de compra/empréstimo hoje. Avance um dia para enviar outra.");
         var proposedValue = parseNum(document.getElementById("buy-offer").value, NaN);
         if (!isFinite(proposedValue) || proposedValue < 0) return alert("Informe um valor proposto válido.");
         var exchangePlayerId = document.getElementById("buy-exchange-player").value;
@@ -4452,6 +4532,7 @@
             demandYears: draft.age >= 29 ? 2 : 4, stage: "club", status: "Aguardando clube", seasonYear: game.seasonYear
         };
         game.outgoingNegotiations.push(deal);
+        game.outgoingProposalsToday += 1;
         var now = parseAnyDateSafe(game.date);
         var wait = draft.type === "loan" ? 1 + Math.floor(Math.random() * 3) : 3 + Math.floor(Math.random() * 6);
         var due = createSafeLocalDate(now.getFullYear(), now.getMonth(), now.getDate() + wait);
@@ -4466,6 +4547,10 @@
 
     window.beginOutgoingTransferOffer = function() {
         if (!isTransferWindowOpen()) return alert("A janela de transferências está fechada.");
+        if (syncOutgoingProposalsToday() >= 5) {
+            renderOutgoingProposalLimit();
+            return alert("Você já enviou o limite de 5 propostas de compra/empréstimo hoje. Avance um dia para enviar outra.");
+        }
         var playerName = document.getElementById("buy-player-name").value.trim();
         var clubName = document.getElementById("buy-club-name").value.trim();
         var age = parseNum(document.getElementById("buy-age").value, NaN);
@@ -4566,6 +4651,7 @@
     };
 
     function renderOutgoingNegotiations() {
+        renderOutgoingProposalLimit();
         var box = document.getElementById("outgoing-negotiations-container");
         if (!box) return;
         var deals = game.outgoingNegotiations || [];
@@ -4711,15 +4797,14 @@
         });
         var ny = parseInt(document.getElementById('season-year-input').value, 10);
         game.seasonYear = !isNaN(ny) && ny > completedSeason ? ny : completedSeason + 1;
-        var pendingDaysRemaining = null;
-        if (game.pendingSaleAction) {
-            pendingDaysRemaining = Math.max(1, Math.ceil((parseAnyDateSafe(game.pendingSaleAction.dueDateISO) - parseAnyDateSafe(game.date)) / 86400000));
-        }
+        var pendingSaleDaysRemaining = (game.pendingSaleActions || []).map(function(action) {
+            return Math.max(1, Math.ceil((parseAnyDateSafe(action.dueDateISO) - parseAnyDateSafe(game.date)) / 86400000));
+        });
         game.date = createSafeLocalDate(game.seasonYear, 0, 1); game.viewMonth = 0; game.viewYear = game.seasonYear;
-        if (pendingDaysRemaining !== null) {
-            var pendingDue = createSafeLocalDate(game.date.getFullYear(), game.date.getMonth(), game.date.getDate() + pendingDaysRemaining);
-            game.pendingSaleAction.dueDateISO = pendingDue.toISOString();
-        }
+        game.pendingSaleActions.forEach(function(action, index) {
+            var pendingDue = createSafeLocalDate(game.date.getFullYear(), game.date.getMonth(), game.date.getDate() + pendingSaleDaysRemaining[index]);
+            action.dueDateISO = pendingDue.toISOString();
+        });
         game.seasonBudgetBaseline = game.budget; game.purchasesThisSeason = 0; game.seasonWins = 0; game.seasonLosses = 0; game.seasonPoints = 0;
         createSeasonObjectives();
         addEmail("Diretoria", "diretoria@" + normalizeClubKey(game.clubName).replace(/_/g, "") + ".com", "Novas metas da temporada " + game.seasonYear, "As metas para a nova temporada foram sorteadas. Consulte a seção Metas.");
@@ -4730,11 +4815,12 @@
         if (!isTransferWindowOpen()) return alert("As negociações ficam indisponíveis fora da janela de transferências.");
         var off = game.offers.find(function(o) { return o.id === offerId; }); if (!off) return;
         var sp = game.squad.find(function(p) { return p.id === off.player.id; }); if (sp) off.player = sp; var hap = getHappinessInfo(off.player.happiness);
-        if (!game.activeNegotiation || game.activeNegotiation.offer.id !== off.id) game.activeNegotiation = { offer: off, patience: off.patience, round: 1, convinceUsed: false, isOver: false };
+        activateSaleNegotiation(off);
+        document.getElementById("sale-modal").dataset.offerId = String(off.id);
         document.getElementById('sale-modal').classList.remove('hidden'); document.getElementById('modal-title').innerText = (off.isClauseTriggered ? "🚨 Multa: " : "Venda: ") + off.player.name;
         document.getElementById('modal-subtitle').innerHTML = "Comprador: <strong>" + off.buyer.name + "</strong> | Desejo: <strong>" + off.desireLabel + "</strong> | Felicidade: <span class='hap-badge " + hap.css + "'>" + hap.label + "</span>";
         document.getElementById('sale-chat').innerHTML = ''; document.getElementById('btn-close-modal').classList.add('hidden');
-        var pending = game.pendingSaleAction;
+        var pending = getPendingSaleAction(off.id);
         var status = document.getElementById("sale-response-status");
         status.classList.toggle("hidden", !pending);
         status.innerText = pending ? "Há uma resposta pendente. Avance os dias para continuar a negociação." : "";
@@ -4760,7 +4846,7 @@
     function refreshSaleNegotiationControls() {
         var negotiation = game.activeNegotiation;
         var windowClosed = !isTransferWindowOpen();
-        var pending = !!game.pendingSaleAction;
+        var pending = !!(negotiation && getPendingSaleAction(negotiation.offer.id));
         var finished = !negotiation || negotiation.isOver;
         var clause = !!(negotiation && negotiation.offer.isClauseTriggered);
         document.getElementById("btn-accept-sale").disabled = windowClosed || pending || finished || clause;
@@ -4777,21 +4863,22 @@
         document.getElementById("btn-close-pending-sale-modal").classList.toggle("hidden", !pending);
     }
 
-    function updateSaleModalUI() { var neg = game.activeNegotiation, off = neg.offer; document.getElementById('buyer-patience-bar').style.width = neg.patience + '%'; document.getElementById('buyer-patience-text').innerText = neg.patience + '%'; document.getElementById('current-buyer-offer-text').innerHTML = "<strong>" + off.buyer.name + ":</strong> € " + off.fixed + "M fixos"; }
+    function updateSaleModalUI() { var neg = game.activeNegotiation; if (!neg || !isSaleModalShowingOffer(neg.offer.id)) return; var off = neg.offer; document.getElementById('buyer-patience-bar').style.width = neg.patience + '%'; document.getElementById('buyer-patience-text').innerText = neg.patience + '%'; document.getElementById('current-buyer-offer-text').innerHTML = "<strong>" + off.buyer.name + ":</strong> € " + off.fixed + "M fixos"; }
 
     function scheduleSaleAction(action, demandFixed) {
         var neg = game.activeNegotiation;
         if (!isTransferWindowOpen()) return alert("As negociações ficam indisponíveis fora da janela de transferências.");
-        if (!neg || neg.isOver || game.pendingSaleAction) return;
+        if (!neg || neg.isOver || getPendingSaleAction(neg.offer.id)) return;
         var waitDays = action === "counter" ? 1 + Math.floor(Math.random() * 5) : (action === "accept" ? 1 : 1 + Math.floor(Math.random() * 5));
         var due = parseAnyDateSafe(game.date);
         due = createSafeLocalDate(due.getFullYear(), due.getMonth(), due.getDate() + waitDays);
-        game.pendingSaleAction = { offerId: neg.offer.id, action: action, demandFixed: demandFixed, dueDateISO: due.toISOString() };
+        game.pendingSaleActions.push({ offerId: neg.offer.id, action: action, demandFixed: demandFixed, dueDateISO: due.toISOString() });
         document.getElementById("sale-response-status").classList.remove("hidden");
         document.getElementById("sale-response-status").innerText = "A resposta está pendente. Avance os dias para continuar a negociação.";
         document.getElementById("btn-close-pending-sale-modal").classList.remove("hidden");
         ["btn-accept-sale", "btn-reject-sale", "btn-await-player-clause", "btn-convince-stay", "btn-send-demand"].forEach(function(id) { document.getElementById(id).disabled = true; });
         addSaleChat("system", "⏳ A resposta ficará pendente.");
+        persistActiveSaleNegotiation();
         saveGameToIndexedDB(); updateAllUI();
     }
 
@@ -4821,8 +4908,37 @@
         saveGameToIndexedDB(); updateAllUI();
     }
 
-    function finishSaleNegotiation(sold, sender, msg) { game.activeNegotiation.isOver = true; addSaleChat(sender, msg); if (!sold) { game.offers = game.offers.filter(function(o) { return o.id !== game.activeNegotiation.offer.id; }); updateAllUI(); } document.getElementById('btn-accept-sale').disabled = true; document.getElementById('btn-reject-sale').disabled = true; document.getElementById('btn-await-player-clause').disabled = true; document.getElementById('btn-convince-stay').disabled = true; document.getElementById('btn-send-demand').disabled = true; document.getElementById("sale-response-status").classList.add("hidden"); document.getElementById('counter-demand-panel').classList.add('hidden'); document.getElementById('btn-close-modal').classList.remove('hidden'); }
-    function addSaleChat(sender, html) { var box = document.getElementById('sale-chat'); var d = document.createElement('div'); d.className = 'msg msg-' + sender; d.innerHTML = html; box.appendChild(d); box.scrollTop = box.scrollHeight; }
+    function finishSaleNegotiation(sold, sender, msg) {
+        var negotiation = game.activeNegotiation;
+        if (!negotiation) return;
+        negotiation.isOver = true;
+        persistActiveSaleNegotiation();
+        addSaleChat(sender, msg);
+        if (!sold) {
+            game.offers = game.offers.filter(function(offer) { return offer.id !== negotiation.offer.id; });
+            updateAllUI();
+        }
+        if (!isSaleModalShowingOffer(negotiation.offer.id)) return;
+        document.getElementById('btn-accept-sale').disabled = true;
+        document.getElementById('btn-reject-sale').disabled = true;
+        document.getElementById('btn-await-player-clause').disabled = true;
+        document.getElementById('btn-convince-stay').disabled = true;
+        document.getElementById('btn-send-demand').disabled = true;
+        document.getElementById("sale-response-status").classList.add("hidden");
+        document.getElementById('counter-demand-panel').classList.add('hidden');
+        document.getElementById('btn-close-modal').classList.remove('hidden');
+    }
+
+    function addSaleChat(sender, html) {
+        var negotiation = game.activeNegotiation;
+        if (!negotiation || !isSaleModalShowingOffer(negotiation.offer.id)) return;
+        var box = document.getElementById('sale-chat');
+        var d = document.createElement('div');
+        d.className = 'msg msg-' + sender;
+        d.innerHTML = html;
+        box.appendChild(d);
+        box.scrollTop = box.scrollHeight;
+    }
 
     window.addEventListener('DOMContentLoaded', function() {
         initLineupSlotsUI();
