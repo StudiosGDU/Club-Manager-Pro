@@ -426,6 +426,7 @@
         .offer-item { background: #0f172a; border: 1px solid #3b82f6; border-left: 4px solid #3b82f6; padding: 12px; border-radius: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
         .offer-item.release-clause-offer { border-color: #f59e0b; border-left: 5px solid #f59e0b; background: rgba(245, 158, 11, 0.08); }
         .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; padding: 15px; z-index: 1000; }
+        #transfer-offer-modal { z-index: 1100; }
         .modal-content { background: var(--card-bg); width: 100%; max-width: 820px; border-radius: 10px; padding: 20px; border: 1px solid #475569; max-height: 92vh; overflow-y: auto; }
         .hidden { display: none !important; }
         .chat-box { height: 240px; overflow-y: auto; background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid #334155; display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; }
@@ -1056,6 +1057,16 @@
                         <div id="staff-list-container"></div>
                         <div id="structure-costs-summary" style="background:#0f172a; padding:12px; border-radius:8px; border:1px solid #334155; margin-top:12px; font-size:0.86rem;"></div>
                     </div>
+                    <div class="card">
+                        <h3>🔎 Olheiros</h3>
+                        <div class="grid-3">
+                            <div><label>Nome</label><input type="text" id="scout-first-name" placeholder="Ex: José"></div>
+                            <div><label>Sobrenome</label><input type="text" id="scout-last-name" placeholder="Ex: Silva"></div>
+                            <div><label>Salário (€ mil/mês)</label><input type="number" id="scout-wage" min="1" step="1" value="25"></div>
+                        </div>
+                        <button type="button" class="btn-blue btn-full" id="btn-hire-scout" style="margin-bottom:12px;">➕ Contratar Olheiro</button>
+                        <div id="scouts-list-container"></div>
+                    </div>
                 </div>
             </div>
 
@@ -1154,6 +1165,7 @@
                 <h3>🔁 Central de Transferências</h3>
                 <div class="transfer-subtabs">
                     <button type="button" class="tab-btn active" id="transfer-tab-market" onclick="switchTransferTab('market')">Mercado / Busca</button>
+                    <button type="button" class="tab-btn" id="transfer-tab-chosen" onclick="switchTransferTab('chosen')">⭐ Escolhidos</button>
                     <button type="button" class="tab-btn" id="transfer-tab-progress" onclick="switchTransferTab('progress')">Em Andamento</button>
                     <button type="button" class="tab-btn" id="transfer-tab-contracts" onclick="switchTransferTab('contracts')">Contratos</button>
                     <button type="button" class="tab-btn" id="transfer-tab-history" onclick="switchTransferTab('history')">Histórico de Transferências</button>
@@ -1163,21 +1175,12 @@
                     <div class="transfer-grid">
                         <div>
                             <h4>Buscar jogador no mercado</h4>
-                            <div class="grid-2">
-                                <div><label>Nome do jogador</label><input type="text" id="buy-player-name" placeholder="Nome do jogador"></div>
-                                <div><label>Clube detentor</label><input type="text" id="buy-club-name" placeholder="Clube atual"></div>
-                            </div>
-                            <div class="grid-4">
-                                <div><label>Posição</label><select id="buy-pos"><option>GOL</option><option>ZAG</option><option>LAT</option><option>VOL</option><option>MEI</option><option selected>ATA</option></select></div>
-                                <div><label>Idade</label><input type="number" id="buy-age" value="22" min="15" max="42"></div>
-                                <div><label>OVR</label><input type="number" id="buy-ovr" value="81" min="50" max="99"></div>
-                                <div><label>Valor de mercado (€ M)</label><input type="number" id="buy-value" value="25" min="0.5" step="0.5"></div>
-                            </div>
                             <div class="grid-3">
-                                <div><label>Salário atual no clube (€ mil/mês)</label><input type="number" id="buy-wage" value="100" min="0" step="5"></div>
-                                <div><label>Forma da transferência</label><select id="buy-type"><option value="purchase">Compra definitiva</option><option value="loan">Empréstimo</option></select></div>
+                                <div><label>Nome</label><input type="search" id="market-name-filter" placeholder="Buscar por nome" oninput="renderMarketPlayers()"></div>
+                                <div><label>Clube</label><select id="market-club-filter" onchange="renderMarketPlayers()"><option value="">Todos os clubes</option></select></div>
+                                <div><label>Posição</label><select id="market-position-filter" onchange="renderMarketPlayers()"><option value="">Todas</option><option>GOL</option><option>ZAG</option><option>LAT</option><option>VOL</option><option>MEI</option><option>ATA</option></select></div>
                             </div>
-                            <button type="button" class="btn-full" id="btn-begin-transfer-offer" onclick="beginOutgoingTransferOffer()">Começar proposta</button>
+                            <div id="market-players-container"></div>
                             <div id="outgoing-proposal-limit" style="font-size:0.8rem;color:var(--text-muted);margin-top:7px;"></div>
                         </div>
                         <div>
@@ -1191,13 +1194,31 @@
                                         <button type="button" class="btn-dark" onclick="closeTransferOfferModal()">✕</button>
                                     </div>
                                     <p id="transfer-offer-player-summary" style="color:var(--text-muted);font-size:0.88rem;"></p>
-                                    <div><label>Valor proposto (€ M)</label><input type="number" id="buy-offer" value="21.5" min="0" step="0.5" oninput="updateOutgoingOfferTotal()"></div>
-                                    <div id="exchange-player-field">
-                                        <label>Jogador oferecido em troca (opcional)</label>
-                                        <select id="buy-exchange-player" onchange="updateOutgoingOfferTotal()"><option value="">Não oferecer jogador</option></select>
+                                    <div id="transfer-offer-knowledge-note" class="alert-box hidden">Você pode conversar e enviar uma proposta mesmo sem conhecer a disponibilidade, o valor, o overall ou o salário do jogador. Defina o valor que deseja oferecer.</div>
+                                    <div id="purchase-offer-fields">
+                                        <div><label>Valor proposto (€ M)</label><input type="number" id="buy-offer" value="21.5" min="0" step="0.5" oninput="updateOutgoingOfferTotal()"></div>
+                                        <div id="exchange-player-field">
+                                            <label>Jogador oferecido em troca (opcional)</label>
+                                            <select id="buy-exchange-player" onchange="updateOutgoingOfferTotal()"><option value="">Não oferecer jogador</option></select>
+                                        </div>
+                                        <div id="transfer-offer-total" class="alert-box" style="background:#0f172a;border-color:#334155;color:var(--text);">Valor total da proposta: € 0 M</div>
                                     </div>
-                                    <div id="exchange-player-note" class="hidden" style="color:var(--text-muted);font-size:0.82rem;margin-bottom:10px;">A troca de jogador está disponível apenas em uma compra definitiva.</div>
-                                    <div id="transfer-offer-total" class="alert-box" style="background:#0f172a;border-color:#334155;color:var(--text);">Valor total da proposta: € 0 M</div>
+                                    <div id="loan-offer-fields" class="hidden">
+                                        <div class="grid-2">
+                                            <div><label>Salário proposto (€ mil/mês)</label><input type="number" id="loan-offer-wage" min="0" step="5" placeholder="Informe o salário"></div>
+                                            <div>
+                                                <label>Tempo do empréstimo</label>
+                                                <select id="loan-offer-months">
+                                                    <option value="6">Empréstimo curto (6 meses)</option>
+                                                    <option value="12">1 ano</option>
+                                                    <option value="24">2 anos</option>
+                                                </select>
+                                                <div style="font-size:0.76rem;color:var(--text-muted);margin-top:-6px;">Quanto maior o prazo, maior a chance de recusa.</div>
+                                            </div>
+                                        </div>
+                                        <label id="loan-offer-bonus-label">Bônus</label>
+                                        <input type="number" id="loan-offer-bonus" min="0" step="1" value="0">
+                                    </div>
                                     <div class="grid-2">
                                         <button type="button" class="btn-dark btn-full" onclick="closeTransferOfferModal()">Cancelar</button>
                                         <button type="button" class="btn-full" id="btn-send-outgoing-offer" onclick="sendOutgoingTransferOffer()">Enviar proposta</button>
@@ -1205,6 +1226,14 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                <div id="transfer-panel-chosen" class="transfer-panel hidden">
+                    <div class="card">
+                        <h4>⭐ Jogadores escolhidos</h4>
+                        <p style="color:var(--text-muted);font-size:0.82rem;">Jogadores adicionados por você, observados por olheiros ou com propostas enviadas.</p>
+                        <div id="chosen-market-players-container"></div>
                     </div>
                 </div>
 
@@ -1224,7 +1253,7 @@
                             <div id="renewal-active-panel" class="hidden">
                                 <div style="background:#0f172a;padding:12px;border-radius:8px;border:1px solid #334155;margin-bottom:12px;" id="renewal-player-summary"></div>
                                 <div class="grid-2"><div><label>Novo Salário (€ Mil/mês)</label><input type="number" id="renew-wage" step="5" min="5"></div><div><label>Duração (Anos)</label><input type="number" id="renew-years" value="4" min="1" max="6"></div></div>
-                                <div class="grid-2"><div><label>Luvas (€ M - Sai do Caixa)</label><input type="number" id="renew-bonus" value="1.0" step="0.5" min="0"></div><div><label>Nova Multa (€ M)</label><input type="number" id="renew-clause" step="1" min="1"></div></div>
+                                <div class="grid-2"><div><label>Luvas (€ M - Sai do Caixa)</label><input type="number" id="renew-bonus" value="1.0" step="0.5" min="0"></div><div><label>Nova Multa (€ M; 0 = sem multa)</label><input type="number" id="renew-clause" step="1" min="0"></div></div>
                                 <div id="renewal-feedback-box" style="font-size:0.86rem;margin-bottom:12px;"></div>
                                 <button type="button" class="btn-full" id="btn-submit-renewal">✍️ Propor Renovação</button>
                             </div>
@@ -1236,6 +1265,28 @@
                     <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;"><label style="margin:0;">Temporada</label><select id="transfer-history-season" style="width:auto;margin:0;" onchange="renderTransferHistory()"><option value="all">Todas</option></select></div>
                     <div id="transfer-history-container"></div>
                 </div>
+
+                <div id="market-player-modal" class="modal-overlay hidden">
+                    <div class="modal-content" style="max-width:900px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #334155;padding-bottom:10px;margin-bottom:14px;">
+                            <h3 id="market-player-modal-title" style="margin:0;">Jogador</h3>
+                            <button type="button" class="btn-dark" onclick="closeMarketPlayerModal()">✕</button>
+                        </div>
+                        <div class="grid-2" style="align-items:start;">
+                            <div id="market-player-dossier" class="lineup-card" style="margin:0;"></div>
+                            <div>
+                                <div id="market-player-status" class="alert-box"></div>
+                                <div id="market-player-actions" style="display:flex;flex-direction:column;gap:8px;">
+                                    <button type="button" class="btn-blue btn-full" id="market-player-shortlist-button" onclick="toggleMarketPlayerShortlist()">Adicionar aos Escolhidos</button>
+                                    <button type="button" class="btn-dark btn-full" id="market-player-inquiry-button" onclick="askAboutMarketPlayer()">Perguntar sobre disponibilidade e valor</button>
+                                    <button type="button" class="btn-dark btn-full" id="market-player-scout-button" onclick="toggleMarketPlayerObservation()">Pedir olheiro para observar</button>
+                                    <button type="button" class="btn-full" onclick="beginMarketTransferOffer('purchase')">Conversar com o clube sobre compra</button>
+                                    <button type="button" class="btn-purple btn-full" onclick="beginMarketTransferOffer('loan')">Conversar com o clube sobre empréstimo</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -1244,112 +1295,127 @@
             <div class="nav-tabs" style="margin-bottom:15px;">
                 <button type="button" class="tab-btn active" id="custom-tab-settings" onclick="switchCustomTab('settings')">⚙️ Configurações</button>
                 <button type="button" class="tab-btn" id="custom-tab-associations" onclick="switchCustomTab('associations')">🔗 Associação de Tabelas</button>
+                <button type="button" class="tab-btn" id="custom-tab-clubs" onclick="switchCustomTab('clubs')">🛡️ Clubes</button>
+                <button type="button" class="tab-btn" id="custom-tab-competitions" onclick="switchCustomTab('competitions')">🏆 Campeonatos</button>
+                <button type="button" class="tab-btn" id="custom-tab-nationalities" onclick="switchCustomTab('nationalities')">🌍 Nacionalidades</button>
+                <button type="button" class="tab-btn" id="custom-tab-players" onclick="switchCustomTab('players')">⚽ Jogadores</button>
             </div>
             <div id="custom-settings-panel">
-            <div class="grid-main">
-                <div>
-                    <div class="card" style="border-color:#38bdf8;">
-                        <h3>🌐 Banco de Dados Online (API de Tabelas em Tempo Real)</h3>
-                        <p style="color:var(--text-muted);font-size:0.82rem;margin-top:-6px;">Configure o link da API e o token de acesso. O sistema sincronizará automaticamente em tempo real e ao carregar o save.</p>
-                        <label>Link da API (Endpoint JSON)</label>
-                        <input type="text" id="api-endpoint-url" placeholder="https://sua-api.com/v1/standings">
-                        <label>Token de Autenticação (Bearer / API Key)</label>
-                        <input type="password" id="api-auth-token" placeholder="Cole seu token aqui">
-                        <div class="grid-2" style="margin-bottom:0;">
-                            <button type="button" class="btn-full" id="btn-save-api-config">💾 Salvar & Testar Conexão</button>
-                            <button type="button" class="btn-blue" id="btn-trigger-realtime-sync">🔄 Sincronizar Agora</button>
-                        </div>
-                    </div>
-
-                    <div class="card" id="comp-editor-card">
-                        <h3 id="comp-form-title">⚙️ Criar / Modificar Competição (Regras & Logo)</h3>
-                        <label>Nome da Competição</label>
-                        <input type="text" id="comp-name" placeholder="Ex: Campeonato Brasileiro">
-
-                        <div class="grid-2">
-                            <div><label>Logo via URL (Opcional)</label><input type="text" id="comp-logo-url" placeholder="https://.../logo.png"></div>
-                            <div><label>Logo via Arquivo PNG/Imagem (Opcional)</label><input type="file" id="comp-logo-file" accept="image/*"></div>
-                        </div>
-
-                        <label>Amarelos acumulados para 1 jogo de suspensão</label>
-                        <input type="number" id="comp-yellow-limit" value="3" min="1" max="10">
-
-                        <div class="grid-2">
-                            <div><label>Jogos: 2 Amarelos</label><input type="number" id="comp-two-yellow-ban" value="1" min="1" max="10"></div>
-                            <div><label>Jogos: Vermelho Direto</label><input type="number" id="comp-direct-red-ban" value="2" min="1" max="15"></div>
-                        </div>
-
-                        <div style="display:flex;gap:8px;">
-                            <button type="button" class="btn-full" id="btn-create-competition">➕ Salvar Competição</button>
-                            <button type="button" class="btn-dark hidden" id="btn-cancel-edit-comp" style="width:40%;">Cancelar</button>
-                        </div>
-                    </div>
-
-                    <div class="card">
-                        <h3>📁 Categorias de Clubes</h3>
-                        <div style="display:flex;gap:8px;">
-                            <input type="text" id="new-category-name" placeholder="Ex: Série A / Libertadores" style="margin-bottom:0;">
-                            <button type="button" class="btn-blue" id="btn-create-category" style="white-space:nowrap;">+ Categoria</button>
-                        </div>
-                    </div>
-
-                    <div class="card" id="custom-club-editor-card">
-                        <h3 id="custom-club-form-title">🛡️ Criar / Modificar Clube</h3>
-                        <label>Categoria</label><select id="new-club-category"></select>
-                        <label>Nome do Clube</label><input type="text" id="new-club-name" placeholder="Ex: Botafogo">
-
-                        <div class="grid-2">
-                            <div><label>Escudo via URL (Opcional)</label><input type="text" id="new-club-crest-url" placeholder="https://..."></div>
-                            <div><label>Escudo via Arquivo (Opcional)</label><input type="file" id="new-club-crest-file" accept="image/*"></div>
-                        </div>
-
-                        <div class="grid-4">
-                            <div><label>Cor Principal</label><input type="color" id="new-club-color" value="#2563eb"></div>
-                            <div><label>Ataque (ATK)</label><input type="number" id="new-club-atk" value="76" min="30" max="99"></div>
-                            <div><label>Meio-Campo (MEI)</label><input type="number" id="new-club-mid" value="75" min="30" max="99"></div>
-                            <div><label>Defesa (DEF)</label><input type="number" id="new-club-def" value="74" min="30" max="99"></div>
-                        </div>
-
-                        <div style="background:#0f172a;padding:10px;border-radius:8px;border:1px solid #334155;margin-bottom:10px;">
-                            <label style="color:#38bdf8;font-weight:bold;">Jogadores deste Clube (Nome, Posição & OVR)</label>
-                            <div class="grid-3" style="margin-bottom:8px;">
-                                <input type="text" id="club-player-name" placeholder="Nome do jogador" style="margin-bottom:0;">
-                                <select id="club-player-pos" style="margin-bottom:0;">
-                                    <option value="GOL">GOL</option><option value="ZAG">ZAG</option><option value="LAT">LAT</option>
-                                    <option value="VOL">VOL</option><option value="MEI">MEI</option><option value="ATA" selected>ATA</option>
-                                </select>
-                                <div style="display:flex;gap:6px;">
-                                    <input type="number" id="club-player-ovr" value="76" min="40" max="99" style="margin-bottom:0;">
-                                    <button type="button" class="btn-blue" id="btn-add-club-player" style="white-space:nowrap;">+ Add</button>
-                                </div>
-                            </div>
-                            <div id="draft-club-players-list" style="font-size:0.8rem;color:var(--text-muted);"></div>
-                        </div>
-
-                        <div style="display:flex;gap:8px;">
-                            <button type="button" class="btn-full" id="btn-create-custom-club">💾 Salvar Clube</button>
-                            <button type="button" class="btn-dark hidden" id="btn-cancel-edit-club" style="width:40%;">Cancelar</button>
-                        </div>
-
-                        <div class="divider"></div>
-                        <div class="grid-2">
-                            <button type="button" class="btn-blue" id="btn-export-clubs">📤 Exportar Clubes (.json)</button>
-                            <button type="button" class="btn-dark" id="btn-import-clubs">📥 Importar Clubes (.json)</button>
-                        </div>
+                <div class="card" style="border-color:#38bdf8;">
+                    <h3>🌐 Banco de Dados Online (API de Tabelas em Tempo Real)</h3>
+                    <p style="color:var(--text-muted);font-size:0.82rem;margin-top:-6px;">Configure o link da API e o token de acesso. O sistema sincronizará automaticamente em tempo real e ao carregar o save.</p>
+                    <label>Link da API (Endpoint JSON)</label>
+                    <input type="text" id="api-endpoint-url" placeholder="https://sua-api.com/v1/standings">
+                    <label>Token de Autenticação (Bearer / API Key)</label>
+                    <input type="password" id="api-auth-token" placeholder="Cole seu token aqui">
+                    <div class="grid-2" style="margin-bottom:0;">
+                        <button type="button" class="btn-full" id="btn-save-api-config">💾 Salvar & Testar Conexão</button>
+                        <button type="button" class="btn-blue" id="btn-trigger-realtime-sync">🔄 Sincronizar Agora</button>
                     </div>
                 </div>
-
-                <div>
-                    <div class="card"><h3>🏆 Competições Cadastradas</h3><div id="competitions-list-container"></div></div>
-                    <div class="card"><h3>🛡️ Clubes por Categoria</h3><div id="custom-clubs-by-category-container"></div></div>
-                </div>
-            </div>
             </div>
             <div id="custom-associations-panel" class="hidden">
                 <div class="card">
                     <h3>🔗 Associar Tabelas às Competições</h3>
                     <p style="color:var(--text-muted);font-size:0.85rem;">Vincule cada competição cadastrada a uma tabela importada ou sincronizada. O ID mostrado é o identificador da competição na fonte de dados.</p>
                     <div id="competition-table-associations"></div>
+                </div>
+            </div>
+            <div id="custom-clubs-panel" class="hidden">
+                <div class="grid-main">
+                    <div>
+                        <div class="card">
+                            <h3>📁 Categorias de Clubes</h3>
+                            <div style="display:flex;gap:8px;">
+                                <input type="text" id="new-category-name" placeholder="Ex: Série A / Libertadores" style="margin-bottom:0;">
+                                <button type="button" class="btn-blue" id="btn-create-category" style="white-space:nowrap;">+ Categoria</button>
+                            </div>
+                        </div>
+                        <div class="card" id="custom-club-editor-card">
+                            <h3 id="custom-club-form-title">🛡️ Criar / Modificar Clube</h3>
+                            <label>Categoria</label><select id="new-club-category"></select>
+                            <label>Nome do Clube</label><input type="text" id="new-club-name" placeholder="Ex: Botafogo">
+                            <div class="grid-2">
+                                <div><label>Escudo via URL (Opcional)</label><input type="text" id="new-club-crest-url" placeholder="https://..."></div>
+                                <div><label>Escudo via Arquivo (Opcional)</label><input type="file" id="new-club-crest-file" accept="image/*"></div>
+                            </div>
+                            <div class="grid-4">
+                                <div><label>Cor Principal</label><input type="color" id="new-club-color" value="#2563eb"></div>
+                                <div><label>Ataque (ATK)</label><input type="number" id="new-club-atk" value="76" min="30" max="99"></div>
+                                <div><label>Meio-Campo (MEI)</label><input type="number" id="new-club-mid" value="75" min="30" max="99"></div>
+                                <div><label>Defesa (DEF)</label><input type="number" id="new-club-def" value="74" min="30" max="99"></div>
+                            </div>
+                            <div style="background:#0f172a;padding:10px;border-radius:8px;border:1px solid #334155;margin-bottom:10px;">
+                                <label style="color:#38bdf8;font-weight:bold;">Jogadores deste Clube (Nome, Posição & OVR)</label>
+                                <div class="grid-3" style="margin-bottom:8px;">
+                                    <input type="text" id="club-player-name" placeholder="Nome do jogador" style="margin-bottom:0;">
+                                    <select id="club-player-pos" style="margin-bottom:0;"><option value="GOL">GOL</option><option value="ZAG">ZAG</option><option value="LAT">LAT</option><option value="VOL">VOL</option><option value="MEI">MEI</option><option value="ATA" selected>ATA</option></select>
+                                    <div style="display:flex;gap:6px;"><input type="number" id="club-player-ovr" value="76" min="40" max="99" style="margin-bottom:0;"><button type="button" class="btn-blue" id="btn-add-club-player" style="white-space:nowrap;">+ Add</button></div>
+                                </div>
+                                <div id="draft-club-players-list" style="font-size:0.8rem;color:var(--text-muted);"></div>
+                            </div>
+                            <div style="display:flex;gap:8px;">
+                                <button type="button" class="btn-full" id="btn-create-custom-club">💾 Salvar Clube</button>
+                                <button type="button" class="btn-dark hidden" id="btn-cancel-edit-club" style="width:40%;">Cancelar</button>
+                            </div>
+                            <div class="divider"></div>
+                            <div class="grid-2"><button type="button" class="btn-blue" id="btn-export-clubs">📤 Exportar Clubes (.json)</button><button type="button" class="btn-dark" id="btn-import-clubs">📥 Importar Clubes (.json)</button></div>
+                        </div>
+                    </div>
+                    <div class="card"><h3>🛡️ Clubes por Categoria</h3><div id="custom-clubs-by-category-container"></div></div>
+                </div>
+            </div>
+            <div id="custom-competitions-panel" class="hidden">
+                <div class="grid-main">
+                    <div class="card" id="comp-editor-card">
+                        <h3 id="comp-form-title">⚙️ Criar / Modificar Campeonato</h3>
+                        <label>Nome do Campeonato</label><input type="text" id="comp-name" placeholder="Ex: Campeonato Brasileiro">
+                        <div class="grid-2">
+                            <div><label>Logo via URL (Opcional)</label><input type="text" id="comp-logo-url" placeholder="https://..."></div>
+                            <div><label>Logo via Arquivo PNG/Imagem (Opcional)</label><input type="file" id="comp-logo-file" accept="image/*"></div>
+                        </div>
+                        <label>Amarelos acumulados para 1 jogo de suspensão</label><input type="number" id="comp-yellow-limit" value="3" min="1" max="10">
+                        <div class="grid-2">
+                            <div><label>Jogos: 2 Amarelos</label><input type="number" id="comp-two-yellow-ban" value="1" min="1" max="10"></div>
+                            <div><label>Jogos: Vermelho Direto</label><input type="number" id="comp-direct-red-ban" value="2" min="1" max="15"></div>
+                        </div>
+                        <div style="display:flex;gap:8px;"><button type="button" class="btn-full" id="btn-create-competition">➕ Salvar Campeonato</button><button type="button" class="btn-dark hidden" id="btn-cancel-edit-comp" style="width:40%;">Cancelar</button></div>
+                    </div>
+                    <div class="card"><h3>🏆 Campeonatos Cadastrados</h3><div id="competitions-list-container"></div></div>
+                </div>
+            </div>
+            <div id="custom-nationalities-panel" class="hidden">
+                <div class="grid-main">
+                    <div class="card">
+                        <h3 id="nationality-form-title">🌍 Cadastrar Nacionalidade</h3>
+                        <label>Nome</label><input type="text" id="nationality-name" placeholder="Ex: Brasil">
+                        <div class="grid-2">
+                            <div><label>Emblema por URL (Opcional)</label><input type="url" id="nationality-emblem-url" placeholder="https://..."></div>
+                            <div><label>Ou anexar imagem</label><input type="file" id="nationality-emblem-file" accept="image/*"></div>
+                        </div>
+                        <div style="display:flex;gap:8px;"><button type="button" class="btn-full" id="btn-create-nationality">💾 Salvar Nacionalidade</button><button type="button" class="btn-dark hidden" id="btn-cancel-edit-nationality">Cancelar</button></div>
+                    </div>
+                    <div class="card"><h3>Nacionalidades Cadastradas</h3><div id="nationalities-list-container"></div></div>
+                </div>
+            </div>
+            <div id="custom-players-panel" class="hidden">
+                <div class="grid-main">
+                    <div class="card">
+                        <h3 id="custom-player-form-title">⚽ Cadastrar Jogador para o Mercado</h3>
+                        <button type="button" class="btn-blue" id="btn-import-custom-players">📥 Importar Jogadores</button>
+                        <input type="file" id="custom-players-json-file" accept=".json,application/json" class="hidden">
+                        <p style="color:var(--text-muted);font-size:0.78rem;">Importe um jogador ou uma lista em JSON. Nacionalidades ausentes serão cadastradas automaticamente.</p>
+                        <div class="grid-2"><div><label>Nome</label><input type="text" id="custom-player-name"></div><div><label>Clube</label><select id="custom-player-club"><option value="">Cadastre um clube primeiro</option></select></div></div>
+                        <label>Nome do clube (se ainda não estiver cadastrado)</label><input type="text" id="custom-player-club-name" placeholder="Ex: Manchester City">
+                        <div class="grid-2"><div><label>Nacionalidade</label><select id="custom-player-nationality"><option value="">Sem nacionalidade</option></select></div><div><label>Posição principal</label><select id="custom-player-position"><option>GOL</option><option>ZAG</option><option>LAT</option><option>VOL</option><option>MEI</option><option selected>ATA</option></select></div></div>
+                        <label>Posições (opcional, separadas por vírgula)</label><input type="text" id="custom-player-positions" placeholder="Ex: PD, PE, LD">
+                        <div class="grid-3"><div><label>Idade</label><input type="number" id="custom-player-age" min="15" max="45" value="22"></div><div><label>Overall (1-99)</label><input type="number" id="custom-player-ovr" min="1" max="99" value="75"></div><div><label>Popularidade (estrelas)</label><select id="custom-player-popularity"><option value="1">⭐</option><option value="2">⭐⭐</option><option value="3" selected>⭐⭐⭐</option><option value="4">⭐⭐⭐⭐</option><option value="5">⭐⭐⭐⭐⭐</option></select></div></div>
+                        <div class="grid-2"><div><label>Valor de transferência (€ M)</label><input type="number" id="custom-player-fee" min="0" step="0.01" value="5"></div><div><label>Salário atual (€ mil/mês)</label><input type="number" id="custom-player-wage" min="0" step="0.1" value="50"></div></div>
+                        <div class="grid-3"><div><label>Altura (cm)</label><input type="number" id="custom-player-height" min="130" max="220" value="180"></div><div><label>Peso (kg)</label><input type="number" id="custom-player-weight" min="35" max="150" value="75"></div><div><label>Pé forte</label><select id="custom-player-foot"><option>Destro</option><option>Canhoto</option><option>Ambidestro</option></select></div></div>
+                        <p style="color:var(--text-muted);font-size:0.78rem;">A disponibilidade para negociação será sorteada. Jogadores com até 3 estrelas podem ter preço e salário desconhecidos até consultar o clube ou enviar um olheiro.</p>
+                        <div style="display:flex;gap:8px;"><button type="button" class="btn-full" id="btn-create-market-player">💾 Cadastrar Jogador</button><button type="button" class="btn-dark hidden" id="btn-cancel-edit-market-player">Cancelar</button></div>
+                    </div>
+                    <div class="card"><h3>Jogadores Cadastrados</h3><div id="custom-players-list-container"></div></div>
                 </div>
             </div>
         </div>
@@ -1589,7 +1655,7 @@
         selectedKnockoutStage: "ALL",
         lastPlayedCompName: null, lastPlayedCompId: null,
         competitionTableLinks: {},
-        structure: { stadiumName: "Estádio São Januário", stadiumCapacity: 25000, fanStrength: "mediana", ticketPrice: 50, stadiumMaint: 1.8, ctName: "CT Moacyr Barbosa", ctLevel: 3, ctMaint: 1.2, staff: [{ id: 901, name: "Comissão Técnica Base", role: "Técnico Principal", wage: 140 }] },
+        structure: { stadiumName: "Estádio São Januário", stadiumCapacity: 25000, fanStrength: "mediana", ticketPrice: 50, stadiumMaint: 1.8, ctName: "CT Moacyr Barbosa", ctLevel: 3, ctMaint: 1.2, staff: [{ id: 901, name: "Comissão Técnica Base", role: "Técnico Principal", wage: 140 }], scouts: [] },
         sponsors: [],
         youthPlayers: [],
         youthView: "base",
@@ -1597,12 +1663,15 @@
         youthNextGenerationMonth: "2026-04",
         youthNextGenerationDateISO: createSafeLocalDate(2026, 3, 1).toISOString(),
         trophies: [], competitions: [], editingCompetitionId: null,
-        clubCategories: [], customClubs: [], editingCustomClubId: null, draftClubPlayers: [],
+        clubCategories: [], customClubs: [], nationalities: [], customPlayers: [], editingCustomClubId: null, draftClubPlayers: [],
         scheduledMatches: [], activeScheduledMatchId: null, modalSelectedMatchId: null, renewingPlayerId: null,
         squad: [], lineups: [], editingLineupId: null, matchesHistory: [], offers: [], outgoingNegotiations: [], transferHistory: [], eventQueue: [], processedAlertKeys: [], feedLogs: [],
         activeNegotiation: null, nextId: 1
     };
     var pendingOutgoingTransferDraft = null;
+    var activeMarketPlayerId = null;
+    var editingNationalityId = null;
+    var editingCustomMarketPlayerId = null;
 
     var realtimeTimer = null;
     var matchLineupDraft = null;
@@ -1734,6 +1803,14 @@
     function addEmail(from, fromEmail, subject, body) {
         var dateText = formatDateNumeric(game.date);
         var content = "Data: " + dateText + "\nDe: " + fromEmail + "\nPara: " + getManagerEmail() + "\n\n" + body;
+        game.emails.unshift({ id: game.nextId++, dateISO: parseAnyDateSafe(game.date).toISOString(), from: from, fromEmail: fromEmail, subject: subject, content: content, preview: body });
+        if (game.emails.length > 300) game.emails.length = 300;
+        renderNewsInbox();
+    }
+
+    function addMarketEmail(from, fromEmail, subject, body) {
+        var dateText = formatDateNumeric(game.date);
+        var content = "Data: " + dateText + "\nDe: " + from + "\nPara: " + getManagerEmail() + "\nCc: (vazio)\nAssunto: " + subject + "\n\n" + body;
         game.emails.unshift({ id: game.nextId++, dateISO: parseAnyDateSafe(game.date).toISOString(), from: from, fromEmail: fromEmail, subject: subject, content: content, preview: body });
         if (game.emails.length > 300) game.emails.length = 300;
         renderNewsInbox();
@@ -2280,12 +2357,17 @@
     };
 
     window.switchCustomTab = function(tabName) {
-        var associations = tabName === 'associations';
-        document.getElementById('custom-settings-panel').classList.toggle('hidden', associations);
-        document.getElementById('custom-associations-panel').classList.toggle('hidden', !associations);
-        document.getElementById('custom-tab-settings').classList.toggle('active', !associations);
-        document.getElementById('custom-tab-associations').classList.toggle('active', associations);
-        if (associations) renderCompetitionTableAssociations();
+        var tabs = ["settings", "associations", "clubs", "competitions", "nationalities", "players"];
+        if (tabs.indexOf(tabName) < 0) tabName = "settings";
+        tabs.forEach(function(name) {
+            document.getElementById("custom-tab-" + name).classList.toggle("active", name === tabName);
+            document.getElementById("custom-" + (name === "settings" ? "settings" : name === "associations" ? "associations" : name) + "-panel").classList.toggle("hidden", name !== tabName);
+        });
+        if (tabName === "associations") renderCompetitionTableAssociations();
+        else if (tabName === "clubs") renderCustomClubsCustomizationTab();
+        else if (tabName === "competitions") renderCompetitionsList();
+        else if (tabName === "nationalities") renderNationalities();
+        else if (tabName === "players") renderCustomPlayersCustomizationTab();
     };
 
     function getZoneColorForPos(zones, posNum) {
@@ -2559,8 +2641,8 @@
         else if (tabName === 'objectives') renderObjectives();
         else if (tabName === 'history') renderCareerHistory();
         else if (tabName === 'news') renderNewsInbox();
-        else if (tabName === 'transfers') { switchTransferTab(game.activeTransferTab || 'market'); renderOffers(); renderOutgoingNegotiations(); renderTransferHistory(); }
-        else if (tabName === 'custom') { renderApiConfigInputs(); renderCompetitionsList(); renderCustomClubsCustomizationTab(); renderCompetitionTableAssociations(); }
+        else if (tabName === 'transfers') { switchTransferTab(game.activeTransferTab || 'market'); renderOffers(); renderOutgoingNegotiations(); renderTransferHistory(); renderMarketPlayers(); renderChosenMarketPlayers(); }
+        else if (tabName === 'custom') { renderApiConfigInputs(); renderCompetitionsList(); renderCustomClubsCustomizationTab(); renderCompetitionTableAssociations(); renderNationalities(); renderCustomPlayersCustomizationTab(); }
     };
 
     function pickSaveFields(item, fields) {
@@ -2635,6 +2717,7 @@
             lastPlayedCompId: game.lastPlayedCompId, competitionTableLinks: game.competitionTableLinks,
             structure: game.structure, trophies: game.trophies, competitions: game.competitions,
             clubCategories: game.clubCategories, customClubs: game.customClubs,
+            nationalities: game.nationalities, customPlayers: game.customPlayers,
             sponsors: game.sponsors, youthPlayers: game.youthPlayers, youthView: game.youthView,
             youthLastProcessedMonth: game.youthLastProcessedMonth, youthNextGenerationMonth: game.youthNextGenerationMonth,
             youthNextGenerationDateISO: game.youthNextGenerationDateISO,
@@ -2865,17 +2948,40 @@
             return { id: c.id, name: c.name, logo: c.logo || "", yellowLimit: c.yellowLimit || 3, twoYellowBan: c.twoYellowBan || 1, directRedBan: c.directRedBan || 2 };
         });
         game.trophies = Array.isArray(loaded.trophies) ? loaded.trophies : []; game.clubCategories = Array.isArray(loaded.clubCategories) ? loaded.clubCategories : [];
+        game.nextId = loaded.nextId || 2000;
+        game.nationalities = (Array.isArray(loaded.nationalities) ? loaded.nationalities : []).filter(function(item) { return item && typeof item === "object"; }).map(function(item) {
+            return { id: item.id || game.nextId++, name: String(item.name || "Nacionalidade"), emblem: item.emblem || "" };
+        });
+        game.customPlayers = (Array.isArray(loaded.customPlayers) ? loaded.customPlayers : []).filter(function(item) { return item && typeof item === "object"; }).map(function(item) {
+            return Object.assign({}, item, {
+                id: item.id || game.nextId++, name: String(item.name || "Jogador"), clubId: item.clubId || null,
+                clubName: String(item.clubName || ""), nationalityId: item.nationalityId || null, nationalityName: String(item.nationalityName || ""),
+                position: item.position || "ATA", age: Math.max(15, parseInt(item.age, 10) || 22),
+                ovr: Math.max(1, Math.min(99, parseInt(item.ovr, 10) || 75)), transferFee: Math.max(0, parseNum(item.transferFee, 5)),
+                wage: Math.max(0, parseNum(item.wage, 50)), height: Math.max(130, parseInt(item.height, 10) || 180),
+                weight: Math.max(35, parseInt(item.weight, 10) || 75), foot: item.foot || "Destro",
+                popularity: Math.max(1, Math.min(5, parseInt(item.popularity, 10) || 3)),
+                availableForTransfer: item.availableForTransfer === true, availabilityKnown: item.availabilityKnown === true,
+                transferFeeKnown: item.transferFeeKnown === true, isShortlisted: item.isShortlisted === true,
+                scouting: item.scouting && typeof item.scouting === "object" ? item.scouting : null,
+                scoutReport: item.scoutReport && typeof item.scoutReport === "object" ? item.scoutReport : null,
+                onUserClub: item.onUserClub === true
+            });
+        });
 
         game.customClubs = (Array.isArray(loaded.customClubs) ? loaded.customClubs : []).map(function(cl) {
             return { id: cl.id, categoryId: cl.categoryId, name: cl.name, crest: cl.crest || "", color: cl.color || "#2563eb", atk: typeof cl.atk === 'number' ? cl.atk : 75, mid: typeof cl.mid === 'number' ? cl.mid : 75, def: typeof cl.def === 'number' ? cl.def : 75, players: (Array.isArray(cl.players) ? cl.players : []).map(function(pl) { return { name: pl.name, pos: pl.pos || "ATA", ovr: typeof pl.ovr === 'number' ? pl.ovr : 75 }; }) };
         });
+        linkUnassignedCustomPlayersToClubs();
 
-        game.structure = Object.assign({ stadiumName: "Estádio Principal", stadiumCapacity: 25000, fanStrength: "mediana", ticketPrice: 50, stadiumMaint: 1.8, ctName: "CT do Clube", ctLevel: 3, ctMaint: 1.2, staff: [] }, loaded.structure || {});
+        game.structure = Object.assign({ stadiumName: "Estádio Principal", stadiumCapacity: 25000, fanStrength: "mediana", ticketPrice: 50, stadiumMaint: 1.8, ctName: "CT do Clube", ctLevel: 3, ctMaint: 1.2, staff: [], scouts: [] }, loaded.structure || {});
         if (["muito_fraca", "fraca", "mediana", "presente", "bem_presente"].indexOf(game.structure.fanStrength) < 0) game.structure.fanStrength = "mediana";
         if (!isFinite(game.structure.ticketPrice) || game.structure.ticketPrice < 0) game.structure.ticketPrice = 50;
         if (!Array.isArray(game.structure.staff)) game.structure.staff = [];
+        game.structure.scouts = (Array.isArray(game.structure.scouts) ? game.structure.scouts : []).filter(function(scout) { return scout && typeof scout === "object"; }).map(function(scout) {
+            return { id: scout.id || game.nextId++, firstName: String(scout.firstName || ""), lastName: String(scout.lastName || ""), wage: Math.max(0, parseNum(scout.wage, 0)) };
+        });
         game.sponsors = Array.isArray(loaded.sponsors) ? loaded.sponsors : [];
-        game.nextId = loaded.nextId || 2000;
         game.youthPlayers = (Array.isArray(loaded.youthPlayers) ? loaded.youthPlayers : []).filter(function(p) {
             return p && typeof p === "object";
         }).map(function(p) {
@@ -2922,7 +3028,7 @@
             var val = typeof p.value === 'number' ? p.value : 5.0;
             var normalizedHappiness = normalizeHappiness(p.happiness);
             var contractYears = typeof p.contractYears === 'number' ? p.contractYears : 3;
-            return { id: p.id || (game.nextId++), name: p.name || "Jogador", kitNumber: typeof p.kitNumber === 'number' ? p.kitNumber : (idx + 1), pos: p.pos || "ATA", age: typeof p.age === 'number' ? p.age : 22, ovr: typeof p.ovr === 'number' ? p.ovr : 75, staminaAttr: typeof p.staminaAttr === 'number' ? p.staminaAttr : 78, fitness: typeof p.fitness === 'number' ? p.fitness : 100, value: val, releaseClause: typeof p.releaseClause === 'number' ? p.releaseClause : Math.round(val * 2.5 * 2) / 2, contractYears: contractYears, contractEndYear: typeof p.contractEndYear === 'number' ? p.contractEndYear : game.seasonYear + contractYears - 1, wage: typeof p.wage === 'number' ? p.wage : 120, agentProfile: p.agentProfile || "Profissional", happiness: normalizedHappiness, hiddenGoals: typeof p.hiddenGoals === 'number' ? p.hiddenGoals : 0, hiddenAssists: typeof p.hiddenAssists === 'number' ? p.hiddenAssists : 0, hiddenMatches: typeof p.hiddenMatches === 'number' ? p.hiddenMatches : 0, injury: p.injury || null, compStats: p.compStats || {}, youthId: typeof p.youthId === "number" ? p.youthId : null, youthOrigin: p.youthOrigin === true, potInitial: typeof p.potInitial === "number" ? p.potInitial : undefined, potFinal: typeof p.potFinal === "number" ? p.potFinal : undefined, potentialsRevealed: p.potentialsRevealed === true };
+            return { id: p.id || (game.nextId++), name: p.name || "Jogador", kitNumber: typeof p.kitNumber === 'number' ? p.kitNumber : (idx + 1), pos: p.pos || "ATA", age: typeof p.age === 'number' ? p.age : 22, ovr: typeof p.ovr === 'number' ? p.ovr : 75, staminaAttr: typeof p.staminaAttr === 'number' ? p.staminaAttr : 78, fitness: typeof p.fitness === 'number' ? p.fitness : 100, value: val, releaseClause: typeof p.releaseClause === 'number' ? p.releaseClause : Math.round(val * 2.5 * 2) / 2, contractYears: contractYears, contractEndYear: typeof p.contractEndYear === 'number' ? p.contractEndYear : game.seasonYear + contractYears - 1, wage: typeof p.wage === 'number' ? p.wage : 120, agentProfile: p.agentProfile || "Profissional", happiness: normalizedHappiness, hiddenGoals: typeof p.hiddenGoals === 'number' ? p.hiddenGoals : 0, hiddenAssists: typeof p.hiddenAssists === 'number' ? p.hiddenAssists : 0, hiddenMatches: typeof p.hiddenMatches === 'number' ? p.hiddenMatches : 0, injury: p.injury || null, compStats: p.compStats || {}, youthId: typeof p.youthId === "number" ? p.youthId : null, youthOrigin: p.youthOrigin === true, potInitial: typeof p.potInitial === "number" ? p.potInitial : undefined, potFinal: typeof p.potFinal === "number" ? p.potFinal : undefined, potentialsRevealed: p.potentialsRevealed === true, loan: p.loan && typeof p.loan === "object" ? { originClub: String(p.loan.originClub || ""), purchaseOption: p.loan.purchaseOption === true, endYear: parseInt(p.loan.endYear, 10) || game.seasonYear, durationMonths: parseInt(p.loan.durationMonths, 10) || null, returnDateISO: p.loan.returnDateISO ? parseAnyDateSafe(p.loan.returnDateISO).toISOString() : null, marketPlayerId: p.loan.marketPlayerId || null } : null };
         });
 
         if (game.lineups.length === 0 && game.squad.length >= 11) createDefaultLineupFromSquad();
@@ -2965,9 +3071,10 @@
         game.objectives = []; game.emails = []; game.selectedEmailId = null; game.pendingSaleActions = [];
         game.outgoingProposalDate = getGameDateKey(game.date); game.outgoingProposalsToday = 0;
         game.offers = []; game.feedLogs = []; game.youthPlayers = []; game.youthView = "base"; game.sponsors = [];
+        game.customPlayers = []; game.nationalities = []; game.customClubs = []; game.clubCategories = [];
         game.activeNegotiation = null; game.activeScheduledMatchId = null; game.selectedEmailId = null;
         game.youthLastProcessedMonth = "2026-01"; game.youthNextGenerationMonth = "2026-04"; game.youthNextGenerationDateISO = createSafeLocalDate(2026, 3, 1).toISOString();
-        game.structure = { stadiumName: "Estádio São Januário", stadiumCapacity: 25000, fanStrength: "mediana", ticketPrice: 50, stadiumMaint: 1.8, ctName: "CT Moacyr Barbosa", ctLevel: 3, ctMaint: 1.2, staff: [{ id: 901, name: "Comissão Técnica Base", role: "Técnico Principal", wage: 140 }] };
+        game.structure = { stadiumName: "Estádio São Januário", stadiumCapacity: 25000, fanStrength: "mediana", ticketPrice: 50, stadiumMaint: 1.8, ctName: "CT Moacyr Barbosa", ctLevel: 3, ctMaint: 1.2, staff: [{ id: 901, name: "Comissão Técnica Base", role: "Técnico Principal", wage: 140 }], scouts: [] };
 
         game.squad = [
             { id: 1, name: "Léo Jardim", kitNumber: 1, pos: "GOL", age: 29, ovr: 79, staminaAttr: 82, fitness: 100, value: 7.5, releaseClause: 25.0, contractYears: 3, wage: 180, agentProfile: "Profissional", happiness: 4, hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {} },
@@ -3303,14 +3410,32 @@
     function renderDraftClubPlayers() { var b = document.getElementById('draft-club-players-list'); if (b) b.innerHTML = game.draftClubPlayers.length === 0 ? 'Nenhum jogador adicionado.' : game.draftClubPlayers.map(function(p, idx) { return '<span class="pos-tag" style="margin-right:5px;display:inline-block;margin-bottom:4px;">' + p.pos + ' - ' + p.name + ' (' + p.ovr + ' OVR) <span style="cursor:pointer;color:#f87171;" onclick="removeDraftClubPlayer(' + idx + ')">×</span></span>'; }).join(''); }
     window.removeDraftClubPlayer = function(idx) { game.draftClubPlayers.splice(idx, 1); renderDraftClubPlayers(); };
 
+    function linkUnassignedCustomPlayersToClubs() {
+        if (!Array.isArray(game.customPlayers) || !Array.isArray(game.customClubs)) return 0;
+        var linkedCount = 0;
+        game.customPlayers.forEach(function(player) {
+            if (player.clubId != null || !player.clubName) return;
+            var club = game.customClubs.find(function(item) {
+                return normalizeClubKey(item.name) === normalizeClubKey(player.clubName);
+            });
+            if (!club) return;
+            player.clubId = club.id;
+            player.clubName = club.name;
+            player.categoryId = club.categoryId;
+            linkedCount++;
+        });
+        return linkedCount;
+    }
+
     function finalizeSaveCustomClub(crestData) {
         var catId = parseInt(document.getElementById('new-club-category').value, 10), name = document.getElementById('new-club-name').value.trim(), color = document.getElementById('new-club-color').value || '#2563eb';
         var atk = Math.max(30, Math.min(99, parseInt(document.getElementById('new-club-atk').value, 10) || 75)), mid = Math.max(30, Math.min(99, parseInt(document.getElementById('new-club-mid').value, 10) || 75)), def = Math.max(30, Math.min(99, parseInt(document.getElementById('new-club-def').value, 10) || 75));
         if (!name || !catId) return alert("Preencha categoria e nome.");
         if (game.editingCustomClubId !== null) { var ex = game.customClubs.find(function(cl) { return cl.id === game.editingCustomClubId; }); if (ex) { ex.categoryId = catId; ex.name = name; ex.color = color; ex.atk = atk; ex.mid = mid; ex.def = def; ex.players = game.draftClubPlayers.slice(); if (crestData) ex.crest = crestData; } cancelEditCustomClub(); }
         else game.customClubs.push({ id: game.nextId++, categoryId: catId, name: name, crest: crestData || "", color: color, atk: atk, mid: mid, def: def, players: game.draftClubPlayers.slice() });
+        linkUnassignedCustomPlayersToClubs();
         document.getElementById('new-club-name').value = ''; document.getElementById('new-club-crest-url').value = ''; document.getElementById('new-club-crest-file').value = '';
-        game.draftClubPlayers = []; renderDraftClubPlayers(); saveGameToIndexedDB(); renderCustomClubsCustomizationTab(); renderMainMenuStandingsWidget(); renderFullStandingsSection();
+        game.draftClubPlayers = []; renderDraftClubPlayers(); saveGameToIndexedDB(); renderCustomClubsCustomizationTab(); renderCustomPlayersCustomizationTab(); renderChosenMarketPlayers(); renderMainMenuStandingsWidget(); renderFullStandingsSection();
     }
 
     function handleCreateCustomClubClick() { var fi = document.getElementById('new-club-crest-file'), uv = document.getElementById('new-club-crest-url').value.trim(); if (fi.files && fi.files[0]) { var r = new FileReader(); r.onload = function(e) { finalizeSaveCustomClub(e.target.result); }; r.readAsDataURL(fi.files[0]); } else finalizeSaveCustomClub(uv); }
@@ -3327,7 +3452,7 @@
     function cancelEditCustomClub() { game.editingCustomClubId = null; game.draftClubPlayers = []; document.getElementById('new-club-name').value = ''; document.getElementById('custom-club-form-title').innerText = '🛡️ Criar / Modificar Clube'; document.getElementById('btn-create-custom-club').innerText = '💾 Salvar Clube'; document.getElementById('btn-cancel-edit-club').classList.add('hidden'); renderDraftClubPlayers(); }
 
     function exportClubsCatalog() { downloadJsonObject({ type: "club_manager_clubs", clubCategories: game.clubCategories, customClubs: game.customClubs }, "clubes_e_categorias.json"); }
-    function handleClubsImport(event) { var f = event.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function(e) { try { var d = JSON.parse(e.target.result); if (Array.isArray(d.clubCategories)) game.clubCategories = d.clubCategories; if (Array.isArray(d.customClubs)) game.customClubs = d.customClubs; saveGameToIndexedDB(); renderCustomClubsCustomizationTab(); renderMainMenuStandingsWidget(); renderFullStandingsSection(); } catch (err) { alert("Erro: " + err.message); } }; r.readAsText(f); }
+    function handleClubsImport(event) { var f = event.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function(e) { try { var d = JSON.parse(e.target.result); if (Array.isArray(d.clubCategories)) game.clubCategories = d.clubCategories; if (Array.isArray(d.customClubs)) game.customClubs = d.customClubs; linkUnassignedCustomPlayersToClubs(); saveGameToIndexedDB(); renderCustomClubsCustomizationTab(); renderCustomPlayersCustomizationTab(); renderChosenMarketPlayers(); renderMainMenuStandingsWidget(); renderFullStandingsSection(); } catch (err) { alert("Erro: " + err.message); } }; r.readAsText(f); }
 
     function renderCustomClubsCustomizationTab() {
         var catSel = document.getElementById('new-club-category'), curCat = catSel.value;
@@ -3342,10 +3467,659 @@
             }).join('');
             return '<div class="category-block"><div class="category-header"><strong style="color:#38bdf8;">📁 ' + category.name + ' (' + clubs.length + ')</strong><button type="button" class="btn-danger" style="padding:3px 8px;font-size:0.72rem;" onclick="deleteClubCategory(' + category.id + ')">Excluir</button></div>' + chips + '</div>';
         }).join('');
+        populateCustomPlayerSelects();
+        renderMarketPlayers();
     }
 
     window.deleteClubCategory = function(id) { game.clubCategories = game.clubCategories.filter(function(c) { return c.id !== id; }); game.customClubs = game.customClubs.filter(function(cl) { return cl.categoryId !== id; }); saveGameToIndexedDB(); renderCustomClubsCustomizationTab(); };
     window.deleteCustomClub = function(id) { game.customClubs = game.customClubs.filter(function(cl) { return cl.id !== id; }); saveGameToIndexedDB(); renderCustomClubsCustomizationTab(); };
+
+    function populateCustomPlayerSelects() {
+        var clubSelect = document.getElementById("custom-player-club");
+        var marketClubFilter = document.getElementById("market-club-filter");
+        var nationalitySelect = document.getElementById("custom-player-nationality");
+        var previousClub = clubSelect ? clubSelect.value : "";
+        var previousFilterClub = marketClubFilter ? marketClubFilter.value : "";
+        var previousNationality = nationalitySelect ? nationalitySelect.value : "";
+        function clubOptions(placeholder, includeUnregistered) {
+            var html = '<option value="">' + placeholder + '</option>';
+            game.clubCategories.forEach(function(category) {
+                var clubs = game.customClubs.filter(function(club) { return Number(club.categoryId) === Number(category.id); });
+                if (clubs.length) html += '<optgroup label="' + escapeHtml(category.name) + '">' + clubs.map(function(club) {
+                    return '<option value="' + club.id + '">' + escapeHtml(club.name) + '</option>';
+                }).join("") + '</optgroup>';
+            });
+            var clubsWithoutCategory = game.customClubs.filter(function(club) {
+                return !game.clubCategories.some(function(category) { return Number(category.id) === Number(club.categoryId); });
+            });
+            if (clubsWithoutCategory.length) {
+                html += '<optgroup label="Outros clubes cadastrados">' + clubsWithoutCategory.map(function(club) {
+                    return '<option value="' + club.id + '">' + escapeHtml(club.name) + '</option>';
+                }).join("") + '</optgroup>';
+            }
+            if (includeUnregistered) {
+                var registeredNames = game.customClubs.map(function(club) { return normalizeClubKey(club.name); });
+                var unregisteredNames = [];
+                game.customPlayers.forEach(function(player) {
+                    var name = getMarketPlayerClubName(player);
+                    var key = normalizeClubKey(name);
+                    if (name && registeredNames.indexOf(key) < 0 && unregisteredNames.indexOf(key) < 0) unregisteredNames.push(key);
+                });
+                if (unregisteredNames.length) {
+                    html += '<optgroup label="Clubes informados nos jogadores">' + unregisteredNames.map(function(key) {
+                        var name = game.customPlayers.map(getMarketPlayerClubName).find(function(candidate) { return normalizeClubKey(candidate) === key; });
+                        return '<option value="name:' + escapeHtml(key) + '">' + escapeHtml(name) + '</option>';
+                    }).join("") + '</optgroup>';
+                }
+            }
+            return html;
+        }
+        if (clubSelect) {
+            clubSelect.innerHTML = clubOptions("Selecione um clube", false);
+            if (previousClub) clubSelect.value = previousClub;
+        }
+        if (marketClubFilter) {
+            marketClubFilter.innerHTML = clubOptions("Todos os clubes", true);
+            if (previousFilterClub) marketClubFilter.value = previousFilterClub;
+        }
+        if (nationalitySelect) {
+            nationalitySelect.innerHTML = '<option value="">Sem nacionalidade</option>' + game.nationalities.map(function(nationality) {
+                return '<option value="' + nationality.id + '">' + escapeHtml(nationality.name) + '</option>';
+            }).join("");
+            if (previousNationality) nationalitySelect.value = previousNationality;
+        }
+    }
+
+    function finalizeSaveNationality(emblem) {
+        var name = document.getElementById("nationality-name").value.trim();
+        if (!name) return alert("Informe o nome da nacionalidade.");
+        if (game.nationalities.some(function(item) {
+            return item.id !== editingNationalityId && normalizeClubKey(item.name) === normalizeClubKey(name);
+        })) return alert("Essa nacionalidade já está cadastrada.");
+        var existing = game.nationalities.find(function(item) { return item.id === editingNationalityId; });
+        if (existing) {
+            existing.name = name;
+            existing.emblem = emblem || "";
+            game.customPlayers.forEach(function(player) {
+                if (Number(player.nationalityId) === Number(existing.id)) player.nationalityName = name;
+            });
+        } else {
+            game.nationalities.push({ id: game.nextId++, name: name, emblem: emblem || "" });
+        }
+        cancelEditNationality();
+        saveGameToIndexedDB();
+        renderNationalities();
+        renderCustomPlayersCustomizationTab();
+        renderMarketPlayers();
+        renderChosenMarketPlayers();
+        if (activeMarketPlayerId !== null) renderMarketPlayerDetails();
+    }
+
+    function cancelEditNationality() {
+        editingNationalityId = null;
+        document.getElementById("nationality-name").value = "";
+        document.getElementById("nationality-emblem-url").value = "";
+        document.getElementById("nationality-emblem-file").value = "";
+        document.getElementById("nationality-form-title").textContent = "🌍 Cadastrar Nacionalidade";
+        document.getElementById("btn-create-nationality").textContent = "💾 Salvar Nacionalidade";
+        document.getElementById("btn-cancel-edit-nationality").classList.add("hidden");
+    }
+
+    function createNationality() {
+        var input = document.getElementById("nationality-emblem-file");
+        var file = input.files && input.files[0];
+        var url = document.getElementById("nationality-emblem-url").value.trim();
+        if (!file) {
+            var existing = game.nationalities.find(function(item) { return item.id === editingNationalityId; });
+            return finalizeSaveNationality(url || (existing ? existing.emblem : ""));
+        }
+        if (file.type && file.type.indexOf("image/") !== 0) {
+            input.value = "";
+            return alert("Selecione um arquivo de imagem válido.");
+        }
+        if (file.size > 1024 * 1024) {
+            input.value = "";
+            return alert("O emblema deve ter no máximo 1 MB.");
+        }
+        var reader = new FileReader();
+        reader.onload = function(event) {
+            if (typeof event.target.result !== "string" || event.target.result.indexOf("data:image/") !== 0) {
+                input.value = "";
+                return alert("Não foi possível carregar o emblema.");
+            }
+            finalizeSaveNationality(event.target.result);
+        };
+        reader.onerror = function() {
+            input.value = "";
+            alert("Erro ao ler o emblema.");
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function renderNationalities() {
+        var box = document.getElementById("nationalities-list-container");
+        if (!box) return;
+        box.innerHTML = game.nationalities.length ? game.nationalities.map(function(nationality) {
+            return '<div class="club-chip"><div style="display:flex;align-items:center;gap:10px;"><span class="crest-box">' + renderCrestHtml(nationality.emblem, escapeHtml(nationality.name.slice(0, 3).toUpperCase())) + '</span><strong>' + escapeHtml(nationality.name) + '</strong></div><div style="display:flex;gap:5px;"><button type="button" class="btn-blue" style="padding:3px 8px;" onclick="editNationality(' + nationality.id + ')">✏️</button><button type="button" class="btn-danger" style="padding:3px 8px;" onclick="deleteNationality(' + nationality.id + ')">Excluir</button></div></div>';
+        }).join("") : '<p style="color:var(--text-muted);">Nenhuma nacionalidade cadastrada.</p>';
+        populateCustomPlayerSelects();
+    }
+
+    window.editNationality = function(id) {
+        var nationality = game.nationalities.find(function(item) { return Number(item.id) === Number(id); });
+        if (!nationality) return;
+        editingNationalityId = nationality.id;
+        document.getElementById("nationality-name").value = nationality.name;
+        document.getElementById("nationality-emblem-url").value = nationality.emblem && nationality.emblem.indexOf("data:") !== 0 ? nationality.emblem : "";
+        document.getElementById("nationality-emblem-file").value = "";
+        document.getElementById("nationality-form-title").textContent = "✏️ Editando nacionalidade: " + nationality.name;
+        document.getElementById("btn-create-nationality").textContent = "💾 Atualizar Nacionalidade";
+        document.getElementById("btn-cancel-edit-nationality").classList.remove("hidden");
+    };
+
+    window.deleteNationality = function(id) {
+        game.nationalities = game.nationalities.filter(function(item) { return item.id !== id; });
+        saveGameToIndexedDB();
+        renderNationalities();
+        renderMarketPlayers();
+        renderChosenMarketPlayers();
+    };
+
+    function parseImportedCurrency(value, targetUnit) {
+        if (typeof value === "number") return isFinite(value) ? value : NaN;
+        var text = String(value == null ? "" : value).trim().replace(/[€\s]/g, "");
+        var suffixMatch = text.match(/([KMB])$/i);
+        var suffix = suffixMatch ? suffixMatch[1].toUpperCase() : "";
+        if (suffix) text = text.slice(0, -1);
+        var commaIndex = text.lastIndexOf(",");
+        var dotIndex = text.lastIndexOf(".");
+        if (commaIndex >= 0 && dotIndex >= 0) {
+            text = commaIndex > dotIndex ? text.replace(/\./g, "").replace(",", ".") : text.replace(/,/g, "");
+        } else if (commaIndex >= 0) {
+            text = text.replace(",", ".");
+        }
+        text = text.replace(/[^0-9.-]/g, "");
+        var amount = parseFloat(text);
+        if (!isFinite(amount)) return NaN;
+        if (targetUnit === "transferFee") {
+            if (suffix === "K") return amount / 1000;
+            if (suffix === "B") return amount * 1000;
+            return suffix === "M" ? amount : amount / 1000000;
+        }
+        if (suffix === "M") return amount * 1000;
+        if (suffix === "B") return amount * 1000000;
+        return suffix === "K" ? amount : amount / 1000;
+    }
+
+    function getImportedPrimaryPosition(positions) {
+        var mappedPositions = {
+            GOL: "GOL", GK: "GOL", GOALKEEPER: "GOL",
+            ZAG: "ZAG", CB: "ZAG", DFC: "ZAG",
+            LAT: "LAT", LD: "LAT", LE: "LAT", RB: "LAT", LB: "LAT", RWB: "LAT", LWB: "LAT",
+            VOL: "VOL", CDM: "VOL", DM: "VOL",
+            MEI: "MEI", MC: "MEI", MD: "MEI", ME: "MEI", CAM: "MEI", CM: "MEI", LM: "MEI", RM: "MEI", MCO: "MEI",
+            ATA: "ATA", ST: "ATA", CF: "ATA", PD: "ATA", PE: "ATA", RW: "ATA", LW: "ATA"
+        };
+        for (var i = 0; i < positions.length; i++) {
+            var code = String(positions[i]).trim().toUpperCase();
+            if (mappedPositions[code]) return mappedPositions[code];
+        }
+        return "";
+    }
+
+    function normalizeImportedPlayer(item, index) {
+        function invalid(reason) { throw new Error("Jogador " + (index + 1) + ": " + reason); }
+        if (!item || typeof item !== "object" || Array.isArray(item)) invalid("formato inválido.");
+        var name = String(item.nome == null ? "" : item.nome).trim();
+        var clubName = String(item.clube == null ? "" : item.clube).trim();
+        var positions = Array.isArray(item.posicao) ? item.posicao : (typeof item.posicao === "string" ? item.posicao.split(/[,/|]/) : []);
+        positions = positions.map(function(position) { return String(position).trim(); }).filter(Boolean);
+        var position = getImportedPrimaryPosition(positions);
+        var age = Number(item.idade);
+        var ovr = Number(item.overall);
+        var height = Number(item.altura);
+        var weight = Number(item.peso);
+        var popularityValue = Number(item.popularidade);
+        var popularity = popularityValue > 5 ? Math.max(1, Math.ceil(popularityValue / 20)) : popularityValue;
+        var transferFee = parseImportedCurrency(item.valor_transferencia, "transferFee");
+        var wage = parseImportedCurrency(item.salario, "wage");
+        var footValue = String(item.pe_forte == null ? "" : item.pe_forte).trim().toLocaleLowerCase();
+        var foot = footValue === "esquerdo" || footValue === "canhoto" ? "Canhoto" :
+            (footValue === "ambidestro" ? "Ambidestro" : (footValue === "direito" || footValue === "destro" ? "Destro" : ""));
+        if (!name || !clubName) invalid("informe nome e clube.");
+        if (!positions.length || !position) invalid("informe ao menos uma posição reconhecida.");
+        if (!isFinite(age) || Math.floor(age) !== age || age < 15 || age > 45 ||
+            !isFinite(ovr) || Math.floor(ovr) !== ovr || ovr < 1 || ovr > 99) invalid("idade ou overall fora do limite.");
+        if (!isFinite(popularityValue) || popularityValue < 0 || popularityValue > 100 ||
+            !isFinite(popularity) || Math.floor(popularity) !== popularity || popularity < 1 || popularity > 5) invalid("popularidade deve estar entre 1 e 100.");
+        if (!isFinite(transferFee) || transferFee < 0 || !isFinite(wage) || wage < 0) invalid("valor de transferência ou salário inválido.");
+        if (!isFinite(height) || Math.floor(height) !== height || height < 130 || height > 220 ||
+            !isFinite(weight) || Math.floor(weight) !== weight || weight < 35 || weight > 150) invalid("altura ou peso fora do limite.");
+        if (!foot) invalid("pé forte inválido.");
+        return {
+            name: name, clubName: clubName, nationalityName: String(item.nacionalidade == null ? "" : item.nacionalidade).trim(),
+            position: position, positions: positions, age: age, ovr: ovr, popularity: popularity,
+            transferFee: transferFee, wage: wage, height: height, weight: weight, foot: foot
+        };
+    }
+
+    function handleCustomPlayersImport(event) {
+        var file = event.target.files && event.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function(loadEvent) {
+            try {
+                var parsed = JSON.parse(String(loadEvent.target.result).replace(/^\uFEFF/, ""));
+                var records = Array.isArray(parsed) ? parsed : [parsed];
+                if (!records.length) throw new Error("O arquivo não contém jogadores.");
+                var importedPlayers = records.map(normalizeImportedPlayer);
+                importedPlayers.forEach(function(imported) {
+                    var club = game.customClubs.find(function(item) { return normalizeClubKey(item.name) === normalizeClubKey(imported.clubName); });
+                    var nationality = imported.nationalityName ? game.nationalities.find(function(item) {
+                        return normalizeClubKey(item.name) === normalizeClubKey(imported.nationalityName);
+                    }) : null;
+                    if (imported.nationalityName && !nationality) {
+                        nationality = { id: game.nextId++, name: imported.nationalityName, emblem: "" };
+                        game.nationalities.push(nationality);
+                    }
+                    game.customPlayers.push({
+                        id: game.nextId++, name: imported.name, clubId: club ? club.id : null,
+                        clubName: club ? club.name : imported.clubName, categoryId: club ? club.categoryId : null,
+                        nationalityId: nationality ? nationality.id : null, nationalityName: nationality ? nationality.name : "",
+                        position: imported.position, positions: imported.positions, age: imported.age, ovr: imported.ovr,
+                        transferFee: imported.transferFee, wage: imported.wage, height: imported.height, weight: imported.weight,
+                        foot: imported.foot, popularity: imported.popularity, availableForTransfer: Math.random() < 0.5,
+                        availabilityKnown: false, transferFeeKnown: imported.popularity > 3, isShortlisted: false,
+                        scouting: null, scoutReport: null, onUserClub: false
+                    });
+                });
+                saveGameToIndexedDB();
+                renderNationalities();
+                renderCustomPlayersCustomizationTab();
+                renderMarketPlayers();
+                renderChosenMarketPlayers();
+                alert(importedPlayers.length + (importedPlayers.length === 1 ? " jogador importado." : " jogadores importados."));
+            } catch (error) {
+                alert("Não foi possível importar os jogadores: " + error.message);
+            } finally {
+                event.target.value = "";
+            }
+        };
+        reader.onerror = function() {
+            event.target.value = "";
+            alert("Erro ao ler o arquivo JSON dos jogadores.");
+        };
+        reader.readAsText(file);
+    }
+
+    function resetCustomMarketPlayerForm() {
+        editingCustomMarketPlayerId = null;
+        document.getElementById("custom-player-name").value = "";
+        document.getElementById("custom-player-club").value = "";
+        document.getElementById("custom-player-club-name").value = "";
+        document.getElementById("custom-player-nationality").value = "";
+        document.getElementById("custom-player-positions").value = "";
+        document.getElementById("custom-player-form-title").textContent = "⚽ Cadastrar Jogador para o Mercado";
+        document.getElementById("btn-create-market-player").textContent = "💾 Cadastrar Jogador";
+        document.getElementById("btn-cancel-edit-market-player").classList.add("hidden");
+    }
+
+    function createCustomMarketPlayer() {
+        var name = document.getElementById("custom-player-name").value.trim();
+        var clubId = parseInt(document.getElementById("custom-player-club").value, 10);
+        var nationalityId = parseInt(document.getElementById("custom-player-nationality").value, 10);
+        var clubNameInput = document.getElementById("custom-player-club-name").value.trim();
+        var club = game.customClubs.find(function(item) { return item.id === clubId; }) ||
+            game.customClubs.find(function(item) { return clubNameInput && normalizeClubKey(item.name) === normalizeClubKey(clubNameInput); });
+        var nationality = game.nationalities.find(function(item) { return item.id === nationalityId; });
+        var clubName = club ? club.name : clubNameInput;
+        var age = parseInt(document.getElementById("custom-player-age").value, 10);
+        var ovr = parseInt(document.getElementById("custom-player-ovr").value, 10);
+        var transferFee = parseNum(document.getElementById("custom-player-fee").value, NaN);
+        var wage = parseNum(document.getElementById("custom-player-wage").value, NaN);
+        var height = parseInt(document.getElementById("custom-player-height").value, 10);
+        var weight = parseInt(document.getElementById("custom-player-weight").value, 10);
+        var popularity = parseInt(document.getElementById("custom-player-popularity").value, 10);
+        var positions = document.getElementById("custom-player-positions").value.split(/[,/|]/).map(function(position) { return position.trim(); }).filter(Boolean);
+        var playerPosition = document.getElementById("custom-player-position").value;
+        if (!name || !clubName) return alert("Informe o nome do jogador e o clube.");
+        if (!isFinite(age) || age < 15 || age > 45 || !isFinite(ovr) || ovr < 1 || ovr > 99 ||
+            !isFinite(transferFee) || transferFee < 0 || !isFinite(wage) || wage < 0 ||
+            !isFinite(height) || height < 130 || height > 220 || !isFinite(weight) || weight < 35 || weight > 150 ||
+            !isFinite(popularity) || popularity < 1 || popularity > 5) return alert("Confira idade, overall, valores, medidas e popularidade do jogador.");
+        var existing = game.customPlayers.find(function(player) { return Number(player.id) === Number(editingCustomMarketPlayerId); });
+        var playerData = {
+            name: name, clubId: club ? club.id : null, clubName: clubName, categoryId: club ? club.categoryId : null,
+            nationalityId: nationality ? nationality.id : null, nationalityName: nationality ? nationality.name : "",
+            position: playerPosition, positions: positions.length ? positions : [playerPosition],
+            age: age, ovr: ovr, transferFee: Math.round(transferFee * 1000) / 1000, wage: wage, height: height, weight: weight,
+            foot: document.getElementById("custom-player-foot").value, popularity: popularity
+        };
+        if (existing) {
+            Object.assign(existing, playerData, { transferFeeKnown: popularity > 3 || existing.transferFeeKnown });
+        } else {
+            game.customPlayers.push(Object.assign({
+                id: game.nextId++, availableForTransfer: Math.random() < 0.5, availabilityKnown: false,
+                transferFeeKnown: popularity > 3, isShortlisted: false, scouting: null, scoutReport: null, onUserClub: false
+            }, playerData));
+        }
+        resetCustomMarketPlayerForm();
+        saveGameToIndexedDB();
+        renderCustomPlayersCustomizationTab();
+        renderMarketPlayers();
+        renderChosenMarketPlayers();
+    }
+
+    window.editCustomMarketPlayer = function(id) {
+        var player = game.customPlayers.find(function(item) { return Number(item.id) === Number(id); });
+        if (!player) return;
+        var playerClub = game.customClubs.find(function(item) { return Number(item.id) === Number(player.clubId); });
+        editingCustomMarketPlayerId = player.id;
+        document.getElementById("custom-player-name").value = player.name;
+        document.getElementById("custom-player-club").value = playerClub ? playerClub.id : "";
+        document.getElementById("custom-player-club-name").value = playerClub ? "" : player.clubName;
+        document.getElementById("custom-player-nationality").value = player.nationalityId || "";
+        document.getElementById("custom-player-position").value = player.position;
+        document.getElementById("custom-player-positions").value = Array.isArray(player.positions) ? player.positions.join(", ") : player.position;
+        document.getElementById("custom-player-age").value = player.age;
+        document.getElementById("custom-player-ovr").value = player.ovr;
+        document.getElementById("custom-player-popularity").value = player.popularity;
+        document.getElementById("custom-player-fee").value = player.transferFee;
+        document.getElementById("custom-player-wage").value = player.wage;
+        document.getElementById("custom-player-height").value = player.height;
+        document.getElementById("custom-player-weight").value = player.weight;
+        document.getElementById("custom-player-foot").value = player.foot;
+        document.getElementById("custom-player-form-title").textContent = "✏️ Editando jogador: " + player.name;
+        document.getElementById("btn-create-market-player").textContent = "💾 Atualizar Jogador";
+        document.getElementById("btn-cancel-edit-market-player").classList.remove("hidden");
+    };
+
+    function renderCustomPlayersCustomizationTab() {
+        var box = document.getElementById("custom-players-list-container");
+        populateCustomPlayerSelects();
+        if (!box) return;
+        var grouped = [];
+        game.clubCategories.forEach(function(category) {
+            game.customClubs.filter(function(club) { return club.categoryId === category.id; }).forEach(function(club) {
+                var players = game.customPlayers.filter(function(player) { return player.clubId === club.id; });
+                if (players.length) grouped.push('<div class="category-block"><div class="category-header"><strong>' + escapeHtml(category.name) + ' • ' + escapeHtml(club.name) + '</strong></div>' + players.map(renderCustomPlayerChip).join("") + '</div>');
+            });
+        });
+        var ungrouped = game.customPlayers.filter(function(player) { return !game.customClubs.some(function(club) { return club.id === player.clubId; }); });
+        if (ungrouped.length) grouped.push('<div class="category-block"><div class="category-header"><strong>Outros clubes</strong></div>' + ungrouped.map(renderCustomPlayerChip).join("") + '</div>');
+        box.innerHTML = grouped.length ? grouped.join("") : '<p style="color:var(--text-muted);">Nenhum jogador cadastrado.</p>';
+    }
+
+    function renderCustomPlayerChip(player) {
+        var positions = Array.isArray(player.positions) && player.positions.length ? player.positions.join(", ") : player.position;
+        var clubName = getMarketPlayerClubName(player);
+        return '<div class="club-chip"><div><strong>' + escapeHtml(player.name) + '</strong><div style="font-size:0.78rem;color:var(--text-muted);">' + escapeHtml(clubName) + ' • ' + escapeHtml(positions) + ' • ' + player.age + ' anos • ' + player.popularity + ' estrelas</div></div><div style="display:flex;gap:5px;"><button type="button" class="btn-blue" style="padding:3px 8px;" onclick="editCustomMarketPlayer(' + player.id + ')">✏️</button><button type="button" class="btn-danger" style="padding:3px 8px;" onclick="deleteCustomMarketPlayer(' + player.id + ')">Excluir</button></div></div>';
+    }
+
+    window.deleteCustomMarketPlayer = function(id) {
+        game.customPlayers = game.customPlayers.filter(function(player) { return player.id !== id; });
+        game.eventQueue = game.eventQueue.filter(function(event) { return event.marketPlayerId !== id; });
+        game.outgoingNegotiations.forEach(function(deal) {
+            if (deal.marketPlayerId === id && deal.stage !== "closed") {
+                deal.status = "Cancelada";
+                deal.stage = "closed";
+            }
+        });
+        saveGameToIndexedDB();
+        renderCustomPlayersCustomizationTab();
+        renderMarketPlayers();
+        renderChosenMarketPlayers();
+        renderOutgoingNegotiations();
+        if (Number(activeMarketPlayerId) === Number(id)) closeMarketPlayerModal();
+    };
+
+    function getMarketPlayer(id) {
+        return game.customPlayers.find(function(player) { return Number(player.id) === Number(id); }) || null;
+    }
+
+    function getMarketPlayerClubName(player) {
+        var club = game.customClubs.find(function(item) { return Number(item.id) === Number(player.clubId); });
+        return club ? club.name : (player.clubName || "Clube desconhecido");
+    }
+
+    function getMarketPlayerPositionLabel(player) {
+        return Array.isArray(player.positions) && player.positions.length ? player.positions.join(", ") : player.position;
+    }
+
+    function getMarketPlayerNationality(player) {
+        return game.nationalities.find(function(item) { return Number(item.id) === Number(player.nationalityId); }) || {
+            name: player.nationalityName || "Sem nacionalidade",
+            emblem: ""
+        };
+    }
+
+    function getActiveMarketScoutReport(player) {
+        return player.scoutReport && player.scoutReport.expiresAtISO &&
+            parseAnyDateSafe(player.scoutReport.expiresAtISO) > parseAnyDateSafe(game.date)
+            ? player.scoutReport
+            : null;
+    }
+
+    function getScoutFullName(scout) {
+        return scout.firstName + " " + scout.lastName;
+    }
+
+    function renderMarketPlayerRow(player, chosen) {
+        var nationality = getMarketPlayerNationality(player);
+        var clubName = getMarketPlayerClubName(player);
+        var stars = "★".repeat(player.popularity) + "☆".repeat(5 - player.popularity);
+        return '<div class="fixture-row"><div style="display:flex;align-items:center;gap:9px;"><span class="crest-box" style="width:34px;height:34px;">' + renderCrestHtml(nationality.emblem, escapeHtml(nationality.name.slice(0, 3).toUpperCase())) + '</span><div><strong>' + escapeHtml(player.name) + '</strong><div style="font-size:0.78rem;color:var(--text-muted);">' + escapeHtml(clubName) + ' • ' + escapeHtml(getMarketPlayerPositionLabel(player)) + ' • ' + player.age + ' anos • <span style="color:#fbbf24;">' + stars + '</span></div></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn-blue" style="padding:4px 9px;" onclick="openMarketPlayer(' + player.id + ')">Ver jogador</button>' + (chosen ? '<button type="button" class="btn-danger" style="padding:4px 9px;" onclick="toggleMarketPlayerShortlist(' + player.id + ')">Remover</button>' : '') + '</div></div>';
+    }
+
+    function renderMarketPlayers() {
+        var box = document.getElementById("market-players-container");
+        if (!box) return;
+        populateCustomPlayerSelects();
+        renderOutgoingProposalLimit();
+        var nameFilter = (document.getElementById("market-name-filter").value || "").trim().toLocaleLowerCase();
+        var clubFilter = document.getElementById("market-club-filter").value;
+        var positionFilter = document.getElementById("market-position-filter").value;
+        var players = game.customPlayers.filter(function(player) {
+            if (player.onUserClub) return false;
+            if (nameFilter && player.name.toLocaleLowerCase().indexOf(nameFilter) < 0) return false;
+            if (clubFilter) {
+                if (clubFilter.indexOf("name:") === 0) {
+                    if (normalizeClubKey(getMarketPlayerClubName(player)) !== clubFilter.slice(5)) return false;
+                } else if (String(player.clubId) !== clubFilter) return false;
+            }
+            if (positionFilter && player.position !== positionFilter) return false;
+            return true;
+        });
+        box.innerHTML = players.length ? players.map(function(player) { return renderMarketPlayerRow(player, false); }).join("") : '<p style="color:var(--text-muted);">Nenhum jogador corresponde aos filtros.</p>';
+    }
+
+    function renderChosenMarketPlayers() {
+        var box = document.getElementById("chosen-market-players-container");
+        if (!box) return;
+        var players = game.customPlayers.filter(function(player) { return player.isShortlisted && !player.onUserClub; });
+        box.innerHTML = players.length ? players.map(function(player) { return renderMarketPlayerRow(player, true); }).join("") : '<p style="color:var(--text-muted);">Nenhum jogador escolhido. Abra um jogador para adicioná-lo ou peça a um olheiro para observá-lo.</p>';
+    }
+
+    window.openMarketPlayer = function(id) {
+        var player = getMarketPlayer(id);
+        if (!player || player.onUserClub) return;
+        activeMarketPlayerId = player.id;
+        renderMarketPlayerDetails();
+        document.getElementById("market-player-modal").classList.remove("hidden");
+    };
+
+    function formatMarketTransferFee(value) {
+        var amount = Math.max(0, Number(value) || 0);
+        return amount < 1 ? "€ " + Math.round(amount * 1000) + " mil" : "€ " + amount.toFixed(1) + " M";
+    }
+
+    function formatMarketWage(value) {
+        var amount = Math.max(0, Number(value) || 0);
+        if (amount < 1) return "€ " + Math.round(amount * 1000) + "/mês";
+        return "€ " + (Number.isInteger(amount) ? amount.toFixed(0) : amount.toFixed(1)) + " mil/mês";
+    }
+
+    function renderMarketPlayerDetails() {
+        var player = getMarketPlayer(activeMarketPlayerId);
+        if (!player) return;
+        var clubName = getMarketPlayerClubName(player);
+        var nationality = getMarketPlayerNationality(player);
+        var publicDetails = player.popularity > 3;
+        var report = getActiveMarketScoutReport(player);
+        var feeKnown = publicDetails || player.transferFeeKnown;
+        var wageKnown = publicDetails || !!report;
+        var overallKnown = publicDetails || !!report;
+        var feeText = feeKnown ? formatMarketTransferFee(player.transferFee) : "?";
+        var wageText = wageKnown ? formatMarketWage(player.wage) : "?";
+        var overallHtml = overallKnown
+            ? '<span class="ovr-badge">' + player.ovr + '</span>'
+            : '<span style="display:inline-block;background:#64748b;color:#e2e8f0;border-radius:4px;padding:1px 7px;font-weight:bold;">?</span>';
+        var stars = "★".repeat(player.popularity) + "☆".repeat(5 - player.popularity);
+        var pendingInquiry = player.inquiryDueDateISO && parseAnyDateSafe(player.inquiryDueDateISO) > parseAnyDateSafe(game.date);
+        var status = pendingInquiry
+            ? "Consulta enviada ao " + escapeHtml(clubName) + ". A resposta chega em " + Math.max(1, daysBetweenDates(game.date, player.inquiryDueDateISO)) + " dia(s)."
+            : (player.availabilityKnown ? (player.availableForTransfer ? "O clube informou que o jogador está disponível para negociações." : "O clube informou que o jogador não está disponível para negociações.") : "A disponibilidade do jogador ainda não foi consultada.");
+        if (player.scouting) {
+            status += " Olheiro observando; relatório previsto em " + Math.max(1, daysBetweenDates(game.date, player.scouting.dueDateISO)) + " dia(s).";
+        } else if (report) {
+            status += " Relatório do olheiro válido até " + formatDateNumeric(report.expiresAtISO) + ".";
+        }
+        document.getElementById("market-player-modal-title").textContent = player.name + " • " + clubName;
+        document.getElementById("market-player-dossier").innerHTML =
+            '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;"><span class="crest-box" style="width:48px;height:48px;">' + renderCrestHtml(nationality.emblem, escapeHtml(nationality.name.slice(0, 3).toUpperCase())) + '</span><div><strong style="font-size:1.15rem;">' + escapeHtml(player.name) + '</strong><div style="color:var(--text-muted);">' + escapeHtml(nationality.name) + ' • ' + escapeHtml(getMarketPlayerPositionLabel(player)) + '</div></div></div>' +
+            '<div class="position-section"><div class="position-title">Dados do jogador</div><div class="grid-2"><div><strong>Idade:</strong> ' + player.age + '</div><div><strong>Overall:</strong> ' + overallHtml + '</div><div><strong>Valor de transferência:</strong> ' + feeText + '</div><div><strong>Salário:</strong> ' + wageText + '</div><div><strong>Altura:</strong> ' + player.height + ' cm</div><div><strong>Peso:</strong> ' + player.weight + ' kg</div><div><strong>Pé forte:</strong> ' + escapeHtml(player.foot) + '</div><div><strong>Popularidade:</strong> <span style="color:#fbbf24;">' + stars + '</span></div></div></div>';
+        document.getElementById("market-player-status").textContent = status;
+        var shortlistButton = document.getElementById("market-player-shortlist-button");
+        shortlistButton.textContent = player.isShortlisted ? "Remover dos Escolhidos" : "Adicionar aos Escolhidos";
+        var inquiryButton = document.getElementById("market-player-inquiry-button");
+        inquiryButton.textContent = pendingInquiry ? "Aguardando resposta do clube" : (player.availabilityKnown ? "Disponibilidade consultada" : "Perguntar sobre " + player.name);
+        inquiryButton.disabled = !!pendingInquiry || player.availabilityKnown;
+        var scoutButton = document.getElementById("market-player-scout-button");
+        var scouts = Array.isArray(game.structure.scouts) ? game.structure.scouts : [];
+        if (player.scouting) {
+            var observingScout = scouts.find(function(scout) { return scout.id === player.scouting.scoutId; });
+            scoutButton.textContent = "Parar de observar " + player.name + (observingScout ? " (" + observingScout.firstName.charAt(0) + ". " + observingScout.lastName + ")" : "");
+            scoutButton.disabled = false;
+        } else if (report) {
+            scoutButton.textContent = "Relatório válido até " + formatDateNumeric(report.expiresAtISO);
+            scoutButton.disabled = true;
+        } else if (!scouts.length) {
+            scoutButton.textContent = "Contrate um olheiro em Estruturas";
+            scoutButton.disabled = true;
+        } else {
+            var suggestedScout = scouts.find(function(scout) { return Number(scout.id) === Number(player.scoutSuggestionId); });
+            if (!suggestedScout) {
+                suggestedScout = scouts[Math.floor(Math.random() * scouts.length)];
+                player.scoutSuggestionId = suggestedScout.id;
+            }
+            scoutButton.textContent = "Pedir " + suggestedScout.firstName.charAt(0) + ". " + suggestedScout.lastName + " para observar " + player.name;
+            scoutButton.disabled = false;
+        }
+        document.getElementById("market-player-shortlist-button").disabled = !!player.onUserClub;
+    }
+
+    window.closeMarketPlayerModal = function() {
+        document.getElementById("market-player-modal").classList.add("hidden");
+        activeMarketPlayerId = null;
+    };
+
+    window.toggleMarketPlayerShortlist = function(id) {
+        var player = getMarketPlayer(id == null ? activeMarketPlayerId : id);
+        if (!player || player.onUserClub) return;
+        player.isShortlisted = !player.isShortlisted;
+        saveGameToIndexedDB();
+        renderChosenMarketPlayers();
+        renderMarketPlayers();
+        if (Number(activeMarketPlayerId) === Number(player.id)) renderMarketPlayerDetails();
+    };
+
+    window.askAboutMarketPlayer = function() {
+        var player = getMarketPlayer(activeMarketPlayerId);
+        if (!player || player.availabilityKnown || player.inquiryDueDateISO) return;
+        var due = createSafeLocalDate(game.date.getFullYear(), game.date.getMonth(), game.date.getDate() + 2 + Math.floor(Math.random() * 3));
+        player.inquiryDueDateISO = due.toISOString();
+        scheduleEvent("market_player_inquiry", due, { marketPlayerId: player.id });
+        saveGameToIndexedDB();
+        renderMarketPlayerDetails();
+    };
+
+    window.toggleMarketPlayerObservation = function() {
+        var player = getMarketPlayer(activeMarketPlayerId);
+        if (!player) return;
+        if (player.scouting) {
+            var oldScoutId = player.scouting.scoutId;
+            player.scouting = null;
+            player.scoutSuggestionId = null;
+            game.eventQueue = game.eventQueue.filter(function(event) {
+                return event.type !== "market_scout_report" || event.marketPlayerId !== player.id || event.scoutId !== oldScoutId;
+            });
+        } else {
+            if (getActiveMarketScoutReport(player)) return alert("Já existe um relatório válido para este jogador.");
+            var scouts = Array.isArray(game.structure.scouts) ? game.structure.scouts : [];
+            var scout = scouts.find(function(item) { return Number(item.id) === Number(player.scoutSuggestionId); });
+            if (!scout && scouts.length) scout = scouts[Math.floor(Math.random() * scouts.length)];
+            if (!scout) return alert("Contrate um olheiro na seção Estruturas antes de solicitar uma observação.");
+            var days = 11 + Math.floor(Math.random() * 10);
+            var due = createSafeLocalDate(game.date.getFullYear(), game.date.getMonth(), game.date.getDate() + days);
+            player.scouting = { scoutId: scout.id, dueDateISO: due.toISOString() };
+            player.scoutSuggestionId = null;
+            player.isShortlisted = true;
+            scheduleEvent("market_scout_report", due, { marketPlayerId: player.id, scoutId: scout.id });
+        }
+        saveGameToIndexedDB();
+        renderMarketPlayerDetails();
+        renderChosenMarketPlayers();
+        renderMarketPlayers();
+    };
+
+    window.beginMarketTransferOffer = function(type) {
+        var player = getMarketPlayer(activeMarketPlayerId);
+        if (!player) return;
+        if (type !== "purchase" && type !== "loan") return alert("Tipo de proposta inválido.");
+        if (!isTransferWindowOpen()) return alert("A janela de transferências está fechada.");
+        if (game.outgoingNegotiations.some(function(deal) { return deal.marketPlayerId === player.id && deal.stage !== "closed"; })) return alert("Já existe uma negociação em andamento por este jogador.");
+        player.isShortlisted = true;
+        var report = getActiveMarketScoutReport(player);
+        var publicDetails = player.popularity > 3;
+        pendingOutgoingTransferDraft = {
+            marketPlayerId: player.id, type: type, playerName: player.name, clubName: getMarketPlayerClubName(player),
+            age: player.age, ovr: player.ovr, pos: player.position, value: player.transferFee, currentWage: player.wage,
+            nationality: player.nationalityName, height: player.height, weight: player.weight, foot: player.foot,
+            popularity: player.popularity, availableForTransfer: player.availableForTransfer
+        };
+        var exchangeSelect = document.getElementById("buy-exchange-player");
+        exchangeSelect.innerHTML = '<option value="">Não oferecer jogador</option>' + (type === "purchase" ? game.squad.map(function(squadPlayer) {
+            return '<option value="' + squadPlayer.id + '">' + escapeHtml(squadPlayer.name) + " • " + escapeHtml(squadPlayer.pos) + " • € " + parseNum(squadPlayer.value, 0) + " M</option>";
+        }).join("") : "");
+        exchangeSelect.value = "";
+        document.getElementById("exchange-player-field").classList.toggle("hidden", type === "loan");
+        document.getElementById("purchase-offer-fields").classList.toggle("hidden", type === "loan");
+        document.getElementById("loan-offer-fields").classList.toggle("hidden", type !== "loan");
+        var feeKnown = publicDetails || player.transferFeeKnown;
+        document.getElementById("transfer-offer-player-summary").textContent =
+            player.name + " • " + getMarketPlayerPositionLabel(player) + " • " + player.age + " anos • OVR " + (publicDetails || report ? player.ovr : "?") +
+            " • Valor do clube " + (feeKnown ? formatMarketTransferFee(player.transferFee) : "?");
+        if (type === "loan") {
+            var wageKnown = publicDetails || !!report;
+            document.getElementById("loan-offer-wage").value = wageKnown ? player.wage : "";
+            document.getElementById("loan-offer-months").value = "6";
+            document.getElementById("loan-offer-bonus").value = "0";
+            var bonusType = getPlayerBonusType(player.position);
+            document.getElementById("loan-offer-bonus-label").textContent =
+                "Bônus (€ mil por " + (bonusType.key === "goal" ? "gol" : "partida sem sofrer gol") + ")";
+        } else {
+            document.getElementById("buy-offer").value = feeKnown ? Math.max(0, Math.round(player.transferFee * 0.85 * 10) / 10) : 0.5;
+            updateOutgoingOfferTotal();
+        }
+        var knowledgeNote = document.getElementById("transfer-offer-knowledge-note");
+        knowledgeNote.textContent = type === "loan"
+            ? "Você pode propor o empréstimo mesmo sem conhecer a disponibilidade, o overall ou o salário atual do jogador."
+            : "Você pode enviar uma proposta mesmo sem conhecer a disponibilidade, o valor, o overall ou o salário do jogador. Defina o valor que deseja oferecer.";
+        knowledgeNote.classList.toggle("hidden", feeKnown || !!report || player.availabilityKnown);
+        document.getElementById("transfer-offer-modal").classList.remove("hidden");
+        saveGameToIndexedDB();
+        renderChosenMarketPlayers();
+    };
 
     function populatePresetClubsDropdown(selId) {
         var sel = document.getElementById(selId); if (!sel) return;
@@ -3626,6 +4400,13 @@
     function renderMatchesHistory() { var box = document.getElementById('matches-history-container'); if (box) box.innerHTML = game.matchesHistory.length === 0 ? '<p style="color:var(--text-muted);">Sem partidas.</p>' : game.matchesHistory.map(function(r) { return '<div class="feed-item">' + r + '</div>'; }).join(''); }
 
     function getContractMonthsRemaining(p) {
+        if (p.loan && p.loan.returnDateISO) {
+            var today = parseAnyDateSafe(game.date);
+            var loanEnd = parseAnyDateSafe(p.loan.returnDateISO);
+            var loanMonths = (loanEnd.getFullYear() - today.getFullYear()) * 12 + loanEnd.getMonth() - today.getMonth();
+            if (loanEnd.getDate() < today.getDate()) loanMonths -= 1;
+            return Math.max(0, loanMonths);
+        }
         var endYear = typeof p.contractEndYear === 'number' ? p.contractEndYear : game.seasonYear + Math.max(0, p.contractYears || 0) - 1;
         var months = (endYear - game.date.getFullYear()) * 12 + (11 - game.date.getMonth());
         return Math.max(0, months);
@@ -3642,6 +4423,7 @@
         if (!isTransferWindowOpen()) return alert("As negociações ficam indisponíveis fora da janela de transferências.");
         var p = game.squad.find(function(x) { return x.id === game.renewingPlayerId; }); if (!p) return;
         var newWage = parseNum(document.getElementById('renew-wage').value, p.wage), newYears = parseInt(document.getElementById('renew-years').value, 10) || 3, signBonus = parseNum(document.getElementById('renew-bonus').value, 0), newClause = parseNum(document.getElementById('renew-clause').value, p.releaseClause);
+        if (newClause < 0) return alert("A multa não pode ser negativa. Use 0 para não ter multa.");
         if (signBonus > game.budget) return alert("Saldo insuficiente.");
         var hp = normalizeHappiness(p.happiness);
         var perfF = p.agentProfile === 'Mercenário' ? 1.38 : (p.agentProfile === 'Liberal' ? 1.02 : 1.15), ageF = p.age <= 22 ? 1.12 : (p.age >= 32 ? 0.88 : 1.0), hapF = hp >= 95 ? 0.78 : (hp >= 85 ? 0.92 : (hp >= 70 ? 1.0 : (hp >= 40 ? 1.12 : (hp >= 20 ? 1.25 : 1.40))));
@@ -3658,17 +4440,20 @@
 
     function getTotalAnnualStructureCosts() {
         var st = game.structure, staffMonthly = st.staff.reduce(function(acc, m) { return acc + (m.wage || 0); }, 0),
-            staffAnnual = Math.round(((staffMonthly * 12) / 1000) * 100) / 100,
+            scoutsMonthly = (st.scouts || []).reduce(function(acc, scout) { return acc + (scout.wage || 0); }, 0),
+            totalStaffMonthly = staffMonthly + scoutsMonthly,
+            staffAnnual = Math.round(((totalStaffMonthly * 12) / 1000) * 100) / 100,
             baseAnnual = Math.round((0.18 * (parseInt(st.ctLevel, 10) || 1) * (parseInt(st.ctLevel, 10) || 1)) * 100) / 100,
             maintAnnual = Math.round(((st.stadiumMaint || 0) + (st.ctMaint || 0) + baseAnnual) * 100) / 100;
-        return { staffMonthly: staffMonthly, staffAnnualMillions: staffAnnual, maintAnnualMillions: maintAnnual, baseAnnualMillions: baseAnnual, totalAnnualMillions: Math.round((staffAnnual + maintAnnual) * 100) / 100 };
+        return { staffMonthly: totalStaffMonthly, scoutsMonthly: scoutsMonthly, staffAnnualMillions: staffAnnual, maintAnnualMillions: maintAnnual, baseAnnualMillions: baseAnnual, totalAnnualMillions: Math.round((staffAnnual + maintAnnual) * 100) / 100 };
     }
 
     function renderStructureTab() {
         var st = game.structure; document.getElementById('struct-stadium-name').value = st.stadiumName; document.getElementById('struct-stadium-cap').value = st.stadiumCapacity; document.getElementById('struct-fan-strength').value = st.fanStrength || "mediana"; document.getElementById('struct-ticket-price').value = st.ticketPrice; document.getElementById('struct-stadium-maint').value = st.stadiumMaint; document.getElementById('struct-club-color').value = game.clubColor; document.getElementById('struct-ct-name').value = st.ctName; document.getElementById('struct-ct-level').value = st.ctLevel; document.getElementById('struct-ct-maint').value = st.ctMaint; document.getElementById('struct-club-crest').value = game.clubCrest;
         renderClubKitPreview("home"); renderClubKitPreview("away");
         document.getElementById('staff-list-container').innerHTML = st.staff.map(function(m) { return '<div class="lineup-card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;"><div><strong>' + m.name + '</strong> — ' + m.role + ' (€ ' + m.wage + ' mil/mês)</div><button type="button" class="btn-danger" style="padding:3px 8px;font-size:0.72rem;" onclick="removeStaffMember(' + m.id + ')">X</button></div>'; }).join('');
-        var costs = getTotalAnnualStructureCosts(); document.getElementById('structure-costs-summary').innerHTML = 'Comissão: <strong>€ ' + costs.staffMonthly + ' mil/mês</strong> (€ ' + costs.staffAnnualMillions.toFixed(2) + 'M/ano) | Manutenção: <strong>€ ' + costs.maintAnnualMillions.toFixed(2) + 'M/ano</strong> (inclui Base € ' + costs.baseAnnualMillions.toFixed(2) + 'M) | Total: <strong style="color:#f87171;">€ ' + costs.totalAnnualMillions.toFixed(2) + 'M</strong>';
+        renderScoutsList();
+        var costs = getTotalAnnualStructureCosts(); document.getElementById('structure-costs-summary').innerHTML = 'Comissão e olheiros: <strong>€ ' + costs.staffMonthly + ' mil/mês</strong> (€ ' + costs.staffAnnualMillions.toFixed(2) + 'M/ano) | Manutenção: <strong>€ ' + costs.maintAnnualMillions.toFixed(2) + 'M/ano</strong> (inclui Base € ' + costs.baseAnnualMillions.toFixed(2) + 'M) | Total: <strong style="color:#f87171;">€ ' + costs.totalAnnualMillions.toFixed(2) + 'M</strong>';
         var ticketIncome = game.scheduledMatches.reduce(function(total, match) {
             var matchYear = parseAnyDateSafe(match.dateISO).getFullYear();
             return total + (matchYear === game.seasonYear && match.matchReport ? (Number(match.matchReport.ticketRevenue) || 0) : 0);
@@ -3734,6 +4519,41 @@
     function saveStructureSettings() { game.structure.stadiumName = document.getElementById('struct-stadium-name').value.trim() || "Estádio Principal"; game.structure.stadiumCapacity = Math.max(1, parseInt(document.getElementById('struct-stadium-cap').value, 10) || 20000); game.structure.fanStrength = document.getElementById('struct-fan-strength').value || "mediana"; game.structure.ticketPrice = Math.round(Math.max(0, parseNum(document.getElementById('struct-ticket-price').value, 50)) * 100) / 100; game.structure.stadiumMaint = parseNum(document.getElementById('struct-stadium-maint').value, 0); game.clubColor = document.getElementById('struct-club-color').value || "#111827"; game.structure.ctName = document.getElementById('struct-ct-name').value.trim() || "CT do Clube"; game.structure.ctLevel = parseInt(document.getElementById('struct-ct-level').value, 10) || 3; game.structure.ctMaint = parseNum(document.getElementById('struct-ct-maint').value, 0); game.clubCrest = document.getElementById('struct-club-crest').value.trim(); saveGameToIndexedDB(); renderStructureTab(); updateAllUI(); renderMainMenuStandingsWidget(); renderFullStandingsSection(); }
     function addStaffMember() { var name = document.getElementById('staff-name').value.trim(); if (!name) return alert("Digite o nome."); game.structure.staff.push({ id: game.nextId++, name: name, role: document.getElementById('staff-role').value, wage: parseNum(document.getElementById('staff-wage').value, 100) }); document.getElementById('staff-name').value = ''; saveGameToIndexedDB(); renderStructureTab(); }
     window.removeStaffMember = function(id) { game.structure.staff = game.structure.staff.filter(function(s) { return s.id !== id; }); saveGameToIndexedDB(); renderStructureTab(); };
+
+    function renderScoutsList() {
+        var box = document.getElementById("scouts-list-container");
+        if (!box) return;
+        var scouts = Array.isArray(game.structure.scouts) ? game.structure.scouts : [];
+        box.innerHTML = scouts.length ? scouts.map(function(scout) {
+            return '<div class="lineup-card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;"><div><strong>' + escapeHtml(scout.firstName + " " + scout.lastName) + '</strong> — € ' + scout.wage + ' mil/mês</div><button type="button" class="btn-danger" style="padding:3px 8px;font-size:0.72rem;" onclick="removeScout(' + scout.id + ')">X</button></div>';
+        }).join("") : '<p style="color:var(--text-muted);font-size:0.84rem;">Nenhum olheiro contratado.</p>';
+    }
+
+    function hireScout() {
+        var firstName = document.getElementById("scout-first-name").value.trim();
+        var lastName = document.getElementById("scout-last-name").value.trim();
+        var wage = parseNum(document.getElementById("scout-wage").value, NaN);
+        if (!firstName || !lastName) return alert("Informe o nome e o sobrenome do olheiro.");
+        if (!isFinite(wage) || wage < 0) return alert("Informe um salário válido para o olheiro.");
+        if (!Array.isArray(game.structure.scouts)) game.structure.scouts = [];
+        game.structure.scouts.push({ id: game.nextId++, firstName: firstName, lastName: lastName, wage: wage });
+        document.getElementById("scout-first-name").value = "";
+        document.getElementById("scout-last-name").value = "";
+        saveGameToIndexedDB();
+        renderStructureTab();
+    }
+
+    window.removeScout = function(id) {
+        game.customPlayers.forEach(function(player) {
+            if (player.scouting && player.scouting.scoutId === id) player.scouting = null;
+        });
+        game.eventQueue = game.eventQueue.filter(function(event) { return event.type !== "market_scout_report" || event.scoutId !== id; });
+        game.structure.scouts = game.structure.scouts.filter(function(scout) { return scout.id !== id; });
+        saveGameToIndexedDB();
+        renderStructureTab();
+        renderMarketPlayers();
+        if (activeMarketPlayerId !== null) renderMarketPlayerDetails();
+    };
 
     function getMonthKey(d) { d = parseAnyDateSafe(d); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
     function addMonthsToDate(year, monthIndex, months) { var d = createSafeLocalDate(year, monthIndex, 1); d.setMonth(d.getMonth() + months); return d; }
@@ -4198,17 +5018,18 @@
 
         var transferWindowOpen = isTransferWindowOpen();
         var wBadge = document.getElementById('ui-window-badge'); wBadge.innerText = transferWindowOpen ? "Janela Aberta" : "Janela Fechada"; wBadge.className = "window-badge " + (transferWindowOpen ? "window-open" : "window-closed");
-        var beginTransferButton = document.getElementById("btn-begin-transfer-offer");
-        if (beginTransferButton) {
-            beginTransferButton.disabled = !transferWindowOpen;
-            beginTransferButton.title = transferWindowOpen ? "" : "Disponível durante a janela de transferências";
-        }
         var sendTransferButton = document.getElementById("btn-send-outgoing-offer");
         if (sendTransferButton) sendTransferButton.disabled = !transferWindowOpen;
         var renewalSubmitButton = document.getElementById("btn-submit-renewal");
         if (renewalSubmitButton) renewalSubmitButton.disabled = !transferWindowOpen;
         var transferSection = document.getElementById("section-transfers");
-        if (transferSection && !transferSection.classList.contains("hidden") && game.activeTransferTab === "contracts") renderContractsTab();
+        if (transferSection && !transferSection.classList.contains("hidden")) {
+            if (game.activeTransferTab === "contracts") renderContractsTab();
+            if (game.activeTransferTab === "market") renderMarketPlayers();
+            if (game.activeTransferTab === "chosen") renderChosenMarketPlayers();
+            var marketModal = document.getElementById("market-player-modal");
+            if (activeMarketPlayerId !== null && marketModal && !marketModal.classList.contains("hidden")) renderMarketPlayerDetails();
+        }
         var saleModal = document.getElementById("sale-modal");
         if (saleModal && !saleModal.classList.contains("hidden")) refreshSaleNegotiationControls();
         var trustColor = game.boardConfidence >= 80 ? "#166534" : (game.boardConfidence >= 60 ? "#4ade80" : (game.boardConfidence >= 40 ? "#facc15" : (game.boardConfidence >= 20 ? "#f87171" : "#991b1b")));
@@ -4237,7 +5058,7 @@
     }
 
     window.cyclePlayerHappiness = function(id) { var p = game.squad.find(function(x) { return x.id === id; }); if (p) { p.happiness = normalizeHappiness(p.happiness) >= 100 ? 0 : Math.min(100, normalizeHappiness(p.happiness) + 10); saveGameToIndexedDB(); updateAllUI(); } };
-    window.editPlayerReleaseClause = function(id) { var p = game.squad.find(function(x) { return x.id === id; }); if (!p) return; var v = prompt("Nova Multa (€ M):", p.releaseClause); if (v !== null && parseNum(v, 0) > 0) { p.releaseClause = Math.round(parseNum(v, p.releaseClause) * 10) / 10; saveGameToIndexedDB(); updateAllUI(); } };
+    window.editPlayerReleaseClause = function(id) { var p = game.squad.find(function(x) { return x.id === id; }); if (!p) return; var v = prompt("Nova Multa (€ M; 0 = sem multa):", p.releaseClause); var clause = parseNum(v, NaN); if (v !== null && isFinite(clause) && clause >= 0) { p.releaseClause = Math.round(clause * 10) / 10; saveGameToIndexedDB(); updateAllUI(); } };
 
     function renderTransfermarktSquad() {
         var box = document.getElementById('transfermarkt-container'); box.innerHTML = '';
@@ -4246,7 +5067,8 @@
             var rows = list.map(function(p) {
                 var hap = getHappinessInfo(p.happiness), fc = p.fitness >= 75 ? '#10b981' : (p.fitness >= 50 ? '#f59e0b' : '#ef4444');
                 var bgs = (p.injury ? '<span class="status-tag-inj">DM</span>' : '') + (isPlayerSuspendedAnywhere(p) ? '<span class="status-tag-susp">SUSP</span>' : '');
-                return '<tr><td><span class="pos-tag">' + p.pos + '</span></td><td><span class="kit-num">#' + p.kitNumber + '</span><strong>' + p.name + '</strong>' + bgs + '</td><td><span class="hap-badge ' + hap.css + '" onclick="cyclePlayerHappiness(' + p.id + ')">' + hap.label + '</span></td><td><div class="fit-bar-wrap"><span style="font-size:0.7rem;font-weight:bold;">' + p.fitness + '%</span><div class="fit-bar-bg"><div class="fit-bar-fill" style="width:' + p.fitness + '%;background:' + fc + ';"></div></div></div></td><td><span class="ovr-badge">' + p.ovr + '</span></td><td>' + p.hiddenMatches + '/' + p.hiddenGoals + '/' + p.hiddenAssists + '</td><td>€ ' + p.value.toFixed(1) + 'M</td><td><span style="color:#fbbf24;font-weight:bold;cursor:pointer;text-decoration:underline;" onclick="editPlayerReleaseClause(' + p.id + ')">€ ' + p.releaseClause.toFixed(1) + 'M</span></td><td><button type="button" class="btn-danger" style="padding:2px 6px;font-size:0.7rem;" onclick="removePlayer(' + p.id + ')">X</button></td></tr>';
+                var clauseLabel = p.releaseClause > 0 ? '€ ' + p.releaseClause.toFixed(1) + 'M' : 'Sem multa';
+                return '<tr><td><span class="pos-tag">' + p.pos + '</span></td><td><span class="kit-num">#' + p.kitNumber + '</span><strong>' + p.name + '</strong>' + bgs + '</td><td><span class="hap-badge ' + hap.css + '" onclick="cyclePlayerHappiness(' + p.id + ')">' + hap.label + '</span></td><td><div class="fit-bar-wrap"><span style="font-size:0.7rem;font-weight:bold;">' + p.fitness + '%</span><div class="fit-bar-bg"><div class="fit-bar-fill" style="width:' + p.fitness + '%;background:' + fc + ';"></div></div></div></td><td><span class="ovr-badge">' + p.ovr + '</span></td><td>' + p.hiddenMatches + '/' + p.hiddenGoals + '/' + p.hiddenAssists + '</td><td>€ ' + p.value.toFixed(1) + 'M</td><td><span style="color:#fbbf24;font-weight:bold;cursor:pointer;text-decoration:underline;" onclick="editPlayerReleaseClause(' + p.id + ')">' + clauseLabel + '</span></td><td><button type="button" class="btn-danger" style="padding:2px 6px;font-size:0.7rem;" onclick="removePlayer(' + p.id + ')">X</button></td></tr>';
             }).join('');
             box.innerHTML += '<div class="position-section"><div class="position-title">' + sec.title + ' (' + list.length + ')</div><table><thead><tr><th>Pos</th><th>Atleta</th><th>Felicidade</th><th>Físico</th><th>OVR</th><th>JG/G/A</th><th>Valor</th><th>Multa</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
         });
@@ -4392,6 +5214,7 @@
             checkDailyInjuryAndFitnessRecovery();
             processMonthlySystem();
             processAsyncEventQueue();
+            processMarketReportExpirations();
             processDecemberContractAlerts();
             processPendingSaleAction();
             if (isTransferWindowOpen() && game.squad.length > 0 && Math.random() < 0.38) generateCoherentOffer();
@@ -4409,10 +5232,12 @@
 
     window.switchTransferTab = function(tabName) {
         game.activeTransferTab = tabName;
-        ["market","progress","contracts","history"].forEach(function(name) {
+        ["market","chosen","progress","contracts","history"].forEach(function(name) {
             document.getElementById("transfer-panel-" + name).classList.toggle("hidden", name !== tabName);
             document.getElementById("transfer-tab-" + name).classList.toggle("active", name === tabName);
         });
+        if (tabName === "market") renderMarketPlayers();
+        if (tabName === "chosen") renderChosenMarketPlayers();
         if (tabName === "progress") renderOutgoingNegotiations();
         if (tabName === "contracts") renderContractsTab();
         if (tabName === "history") renderTransferHistory();
@@ -4422,14 +5247,84 @@
         game.eventQueue.push(Object.assign({ id: game.nextId++, type: type, dueDateISO: dueDateISO.toISOString(), seasonYear: game.seasonYear }, data || {}));
     }
 
+    function processMarketReportExpirations() {
+        var now = parseAnyDateSafe(game.date);
+        game.customPlayers.forEach(function(player) {
+            if (player.scoutReport && parseAnyDateSafe(player.scoutReport.expiresAtISO) <= now) {
+                player.scoutReport = null;
+                player.scoutSuggestionId = null;
+            }
+        });
+    }
+
+    function returnLoanPlayer(event) {
+        var player = game.squad.find(function(item) { return Number(item.id) === Number(event.playerId); });
+        if (!player || !player.loan) return;
+        var originClub = event.originClub || player.loan.originClub || "clube de origem";
+        game.squad = game.squad.filter(function(item) { return item.id !== player.id; });
+        game.offers = game.offers.filter(function(offer) { return !offer.player || offer.player.id !== player.id; });
+        game.lineups.forEach(function(lineup) {
+            lineup.starters = lineup.starters.filter(function(id) { return id !== player.id; });
+            lineup.bench = lineup.bench.filter(function(id) { return id !== player.id; });
+        });
+        if (game.activeNegotiation && game.activeNegotiation.offer &&
+            game.activeNegotiation.offer.player && game.activeNegotiation.offer.player.id === player.id) {
+            game.activeNegotiation = null;
+            document.getElementById("sale-modal").classList.add("hidden");
+        }
+        var marketPlayer = player.loan.marketPlayerId ? getMarketPlayer(player.loan.marketPlayerId) : null;
+        if (marketPlayer) {
+            marketPlayer.onUserClub = false;
+            marketPlayer.isShortlisted = false;
+        }
+        addFeed("↩️ <strong>" + escapeHtml(player.name) + "</strong> voltou ao " + escapeHtml(originClub) + " ao fim do empréstimo.");
+        addEmail(originClub, normalizeClubKey(originClub).replace(/_/g, "") + "@gmail.com",
+            "Empréstimo encerrado: " + player.name,
+            "O período de empréstimo de " + player.name + " terminou. O jogador deixou o elenco principal e retornou ao " + originClub + ".");
+    }
+
     function processAsyncEventQueue() {
         if (!Array.isArray(game.eventQueue)) game.eventQueue = [];
         var now = parseAnyDateSafe(game.date);
+        var eventsToProcess = game.eventQueue.slice();
         var remaining = [];
-        game.eventQueue.forEach(function(event) {
+        eventsToProcess.forEach(function(event) {
             if (parseAnyDateSafe(event.dueDateISO) > now) { remaining.push(event); return; }
             if (!isTransferWindowOpen() && ["purchase_stage1", "purchase_player", "loan", "renewal"].indexOf(event.type) >= 0) { remaining.push(event); return; }
-            if (event.type === "renewal") {
+            if (event.type === "market_player_inquiry") {
+                var inquiryPlayer = getMarketPlayer(event.marketPlayerId);
+                if (!inquiryPlayer || inquiryPlayer.onUserClub) return;
+                inquiryPlayer.inquiryDueDateISO = null;
+                inquiryPlayer.availabilityKnown = true;
+                var inquiryClubName = getMarketPlayerClubName(inquiryPlayer);
+                var inquiryClubEmail = normalizeClubKey(inquiryClubName).replace(/_/g, "") + "@gmail.com";
+                var managerSurname = String(game.managerName || "Treinador").trim().split(/\s+/).pop();
+                if (inquiryPlayer.availableForTransfer) {
+                    inquiryPlayer.transferFeeKnown = true;
+                    addMarketEmail(inquiryClubName, inquiryClubEmail, "Interesse sobre " + inquiryPlayer.name,
+                        "Sr. " + managerSurname + "\n\nCom relação ao seu interesse sobre a disponibilidade de " + inquiryPlayer.name +
+                        ", podemos pensar em uma proposta na casa dos " + formatMarketTransferFee(inquiryPlayer.transferFee) + ".\n\nTreinador do " + inquiryClubName);
+                } else {
+                    addMarketEmail(inquiryClubName, inquiryClubEmail, "Interesse sobre " + inquiryPlayer.name,
+                        "Sr. " + managerSurname + "\n\nCom relação ao seu interesse sobre a disponibilidade de " + inquiryPlayer.name +
+                        ", devemos o avisar que ele não está disponível para negociações.\n\nTreinador do " + inquiryClubName);
+                }
+            } else if (event.type === "market_scout_report") {
+                var scoutedPlayer = getMarketPlayer(event.marketPlayerId);
+                var scout = game.structure.scouts.find(function(item) { return item.id === event.scoutId; });
+                if (!scoutedPlayer || scoutedPlayer.onUserClub || !scoutedPlayer.scouting || scoutedPlayer.scouting.scoutId !== event.scoutId || !scout) return;
+                scoutedPlayer.scouting = null;
+                scoutedPlayer.scoutSuggestionId = null;
+                scoutedPlayer.scoutReport = { scoutId: scout.id, expiresAtISO: addMonthsPreservingDay(now, 12).toISOString() };
+                var scoutName = getScoutFullName(scout);
+                var coachSurname = String(game.managerName || "Treinador").trim().split(/\s+/).pop();
+                addMarketEmail("Olheiro " + scoutName, normalizeClubKey(scoutName).replace(/_/g, "") + "@gmail.com",
+                    "[RMT] Resultado final sobre " + scoutedPlayer.name,
+                    "Olá, " + coachSurname + "\n\nEstou enviando meu relatório final sobre " + scoutedPlayer.name +
+                    ".\nVocê não vai receber relatórios sobre este jogador e este vai expirar em um ano.\n\nAtenciosamente,\n" + scoutName);
+            } else if (event.type === "loan_return") {
+                returnLoanPlayer(event);
+            } else if (event.type === "renewal") {
                 var p = game.squad.find(function(item) { return item.id === event.playerId; });
                 if (p) {
                     var accepted = (event.wage + (event.signBonus || 0) * 12) >= p.wage * 1.12;
@@ -4445,8 +5340,12 @@
             } else if (event.type === "purchase_stage1") {
                 var deal = game.outgoingNegotiations.find(function(item) { return item.id === event.dealId; });
                 if (deal) {
-                    var ratio = deal.offer / deal.targetValue;
-                    if (ratio >= 0.92) {
+                    var targetMarketPlayer = deal.marketPlayerId ? getMarketPlayer(deal.marketPlayerId) : null;
+                    var ratio = deal.targetValue > 0 ? deal.offer / deal.targetValue : 1;
+                    if (targetMarketPlayer && !targetMarketPlayer.availableForTransfer) {
+                        deal.status = "Recusada"; deal.stage = "closed";
+                        addEmail(deal.clubName, normalizeClubKey(deal.clubName).replace(/_/g, "") + "@gmail.com", "Proposta recusada", "O clube informou que " + deal.playerName + " não está disponível para negociações.");
+                    } else if (ratio >= 0.92) {
                         deal.stage = "player"; deal.status = "Negocie o contrato";
                         deal.dueDateISO = null;
                         addEmail(deal.clubName, normalizeClubKey(deal.clubName).replace(/_/g,"") + "@gmail.com", "Proposta aceita", "Concordamos com a proposta por " + deal.playerName + ". Agora você pode negociar diretamente com o atleta.");
@@ -4475,18 +5374,34 @@
             } else if (event.type === "loan") {
                 var loanDeal = game.outgoingNegotiations.find(function(item) { return item.id === event.dealId; });
                 if (loanDeal) {
-                    var acceptedLoan = !loanDeal.purchaseOption || Math.random() < 0.65;
-                    if (acceptedLoan) {
+                    var loanMarketPlayer = loanDeal.marketPlayerId ? getMarketPlayer(loanDeal.marketPlayerId) : null;
+                    if (loanDeal.loanTermsProposed) {
+                        var loanAcceptanceChance = loanDeal.loanMonths === 6 ? 0.8 : (loanDeal.loanMonths === 12 ? 0.65 : 0.45);
+                        var acceptedTermsLoan = (!loanMarketPlayer || loanMarketPlayer.availableForTransfer) && Math.random() < loanAcceptanceChance;
+                        if (acceptedTermsLoan) {
+                            loanDeal.contractBonus = loanDeal.loanBonus || 0;
+                            loanDeal.contractBonusType = getPlayerBonusType(loanDeal.player.pos).key;
+                            loanDeal.contractRole = "Rotação";
+                            completeIncomingPlayer(loanDeal, "Empréstimo");
+                            loanDeal.status = "Concluída"; loanDeal.stage = "closed";
+                            addEmail(loanDeal.clubName, normalizeClubKey(loanDeal.clubName).replace(/_/g, "") + "@gmail.com", "Empréstimo aceito", "Concordamos com o empréstimo de " + loanDeal.playerName + " por " + loanDeal.loanMonths + " meses. Os termos foram aceitos e o jogador já pode se juntar ao elenco.");
+                        } else {
+                            loanDeal.status = "Recusada"; loanDeal.stage = "closed";
+                            addEmail(loanDeal.clubName, normalizeClubKey(loanDeal.clubName).replace(/_/g, "") + "@gmail.com", "Empréstimo recusado", loanMarketPlayer && !loanMarketPlayer.availableForTransfer ? loanDeal.playerName + " não está disponível para empréstimo." : "Não aceitamos a proposta de empréstimo por " + loanDeal.playerName + " neste prazo.");
+                        }
+                    } else if ((!loanMarketPlayer || loanMarketPlayer.availableForTransfer) && (!loanDeal.purchaseOption || Math.random() < 0.65)) {
                         loanDeal.status = "Negocie o contrato"; loanDeal.stage = "player";
                         addEmail(loanDeal.clubName, normalizeClubKey(loanDeal.clubName).replace(/_/g,"") + "@gmail.com", "Proposta de empréstimo aceita", "Concordamos com o empréstimo de " + loanDeal.playerName + ". Agora você pode negociar diretamente com o atleta.");
                     } else {
                         loanDeal.status = "Recusada"; loanDeal.stage = "closed";
-                        addEmail(loanDeal.clubName, normalizeClubKey(loanDeal.clubName).replace(/_/g,"") + "@gmail.com", "Proposta recusada", "Não temos interesse em emprestar " + loanDeal.playerName + " neste momento.");
+                        addEmail(loanDeal.clubName, normalizeClubKey(loanDeal.clubName).replace(/_/g,"") + "@gmail.com", "Proposta recusada", loanMarketPlayer && !loanMarketPlayer.availableForTransfer ? loanDeal.playerName + " não está disponível para negociações." : "Não temos interesse em emprestar " + loanDeal.playerName + " neste momento.");
                     }
                 }
             }
         });
-        game.eventQueue = remaining;
+        var queuedEvents = game.eventQueue;
+        var newlyScheduledEvents = queuedEvents.filter(function(event) { return eventsToProcess.indexOf(event) < 0; });
+        game.eventQueue = remaining.filter(function(event) { return queuedEvents.indexOf(event) >= 0; }).concat(newlyScheduledEvents);
         saveGameToIndexedDB();
         renderOutgoingNegotiations();
         renderOffers();
@@ -4513,21 +5428,32 @@
         if (!isTransferWindowOpen()) return alert("A janela de transferências está fechada.");
         if (!pendingOutgoingTransferDraft) return alert("Comece uma proposta antes de enviá-la.");
         if (syncOutgoingProposalsToday() >= 5) return alert("Você já enviou o limite de 5 propostas de compra/empréstimo hoje. Avance um dia para enviar outra.");
-        var proposedValue = parseNum(document.getElementById("buy-offer").value, NaN);
-        if (!isFinite(proposedValue) || proposedValue < 0) return alert("Informe um valor proposto válido.");
-        var exchangePlayerId = document.getElementById("buy-exchange-player").value;
+        var draft = pendingOutgoingTransferDraft;
+        var isLoan = draft.type === "loan";
+        var proposedValue = isLoan ? 0 : parseNum(document.getElementById("buy-offer").value, NaN);
+        if (!isLoan && (!isFinite(proposedValue) || proposedValue < 0)) return alert("Informe um valor proposto válido.");
+        var loanWage = isLoan ? parseNum(document.getElementById("loan-offer-wage").value, NaN) : 0;
+        var loanMonths = isLoan ? parseInt(document.getElementById("loan-offer-months").value, 10) : 0;
+        var loanBonus = isLoan ? parseNum(document.getElementById("loan-offer-bonus").value, NaN) : 0;
+        if (isLoan && (!isFinite(loanWage) || loanWage < 0 || [6, 12, 24].indexOf(loanMonths) < 0 || !isFinite(loanBonus) || loanBonus < 0)) {
+            return alert("Informe salário, prazo e bônus válidos para o empréstimo.");
+        }
+        var exchangePlayerId = isLoan ? "" : document.getElementById("buy-exchange-player").value;
         var exchangePlayer = exchangePlayerId ? game.squad.find(function(item) { return String(item.id) === exchangePlayerId; }) : null;
         if (exchangePlayerId && !exchangePlayer) return alert("O jogador selecionado para troca não está mais no elenco.");
-        if (pendingOutgoingTransferDraft.type === "loan" && exchangePlayer) return alert("Não é possível oferecer um jogador em uma proposta de empréstimo.");
         var offer = proposedValue + (exchangePlayer ? Math.max(0, parseNum(exchangePlayer.value, 0)) : 0);
-        var draft = pendingOutgoingTransferDraft;
         var deal = {
             id: game.nextId++, type: draft.type, playerName: draft.playerName, clubName: draft.clubName,
             player: { name: draft.playerName, age: draft.age, ovr: draft.ovr, pos: draft.pos, value: draft.value, wage: draft.currentWage, agentProfile: "Profissional" },
-            targetValue: draft.value * (draft.age <= 21 ? 1.2 : 1.0), offer: offer, cashOffer: proposedValue,
+            marketPlayerId: draft.marketPlayerId || null,
+            targetValue: isLoan ? 0 : draft.value * (draft.age <= 21 ? 1.2 : 1.0), offer: isLoan ? 0 : offer, cashOffer: proposedValue,
             exchangePlayerId: exchangePlayer ? exchangePlayer.id : null,
             exchangePlayer: exchangePlayer ? { id: exchangePlayer.id, name: exchangePlayer.name, value: exchangePlayer.value || 0 } : null,
-            wage: Math.max(10, Math.round(draft.currentWage * 1.2 / 5) * 5), bonus: 0, years: 3,
+            wage: isLoan ? loanWage : Math.max(10, Math.round(draft.currentWage * 1.2 / 5) * 5),
+            bonus: isLoan ? loanBonus : 0, years: isLoan ? Math.ceil(loanMonths / 12) : 3,
+            loanMonths: isLoan ? loanMonths : null, loanBonus: isLoan ? loanBonus : 0, loanTermsProposed: isLoan,
+            contractBonus: isLoan ? loanBonus : 0, contractBonusType: getPlayerBonusType(draft.pos).key,
+            contractRole: isLoan ? "Rotação" : null,
             purchaseOption: false, demandWage: Math.max(10, Math.round(draft.currentWage * 1.2 / 5) * 5),
             demandYears: draft.age >= 29 ? 2 : 4, stage: "club", status: "Aguardando clube", seasonYear: game.seasonYear
         };
@@ -4536,8 +5462,11 @@
         var now = parseAnyDateSafe(game.date);
         var wait = draft.type === "loan" ? 1 + Math.floor(Math.random() * 3) : 3 + Math.floor(Math.random() * 6);
         var due = createSafeLocalDate(now.getFullYear(), now.getMonth(), now.getDate() + wait);
-        scheduleEvent(draft.type === "loan" ? "loan" : "purchase_stage1", due, { dealId: deal.id });
-        addEmail(draft.clubName, normalizeClubKey(draft.clubName).replace(/_/g,"") + "@gmail.com", draft.type === "loan" ? "Proposta de empréstimo enviada" : "Proposta de compra enviada", "A proposta por " + draft.playerName + " foi registrada e aguarda resposta.");
+        scheduleEvent(draft.type === "loan" ? "loan" : "purchase_stage1", due, { dealId: deal.id, marketPlayerId: draft.marketPlayerId || null });
+        var proposalBody = isLoan
+            ? "Solicitamos o empréstimo de " + draft.playerName + " por " + loanMonths + " meses, com salário de € " + loanWage + " mil/mês e bônus de € " + loanBonus + " mil por " + (getPlayerBonusType(draft.pos).key === "goal" ? "gol" : "partida sem sofrer gol") + ". A proposta aguarda resposta."
+            : "A proposta por " + draft.playerName + " foi registrada e aguarda resposta.";
+        addEmail(draft.clubName, normalizeClubKey(draft.clubName).replace(/_/g,"") + "@gmail.com", isLoan ? "Proposta de empréstimo enviada" : "Proposta de compra enviada", proposalBody);
         pendingOutgoingTransferDraft = null;
         document.getElementById("transfer-offer-modal").classList.add("hidden");
         saveGameToIndexedDB();
@@ -4546,37 +5475,7 @@
     };
 
     window.beginOutgoingTransferOffer = function() {
-        if (!isTransferWindowOpen()) return alert("A janela de transferências está fechada.");
-        if (syncOutgoingProposalsToday() >= 5) {
-            renderOutgoingProposalLimit();
-            return alert("Você já enviou o limite de 5 propostas de compra/empréstimo hoje. Avance um dia para enviar outra.");
-        }
-        var playerName = document.getElementById("buy-player-name").value.trim();
-        var clubName = document.getElementById("buy-club-name").value.trim();
-        var age = parseNum(document.getElementById("buy-age").value, NaN);
-        var ovr = parseNum(document.getElementById("buy-ovr").value, NaN);
-        var value = parseNum(document.getElementById("buy-value").value, NaN);
-        var currentWage = parseNum(document.getElementById("buy-wage").value, NaN);
-        if (!playerName || !clubName) return alert("Informe o nome do jogador e o clube detentor.");
-        if (!isFinite(age) || age < 15 || age > 42 || !isFinite(ovr) || ovr < 50 || ovr > 99 || !isFinite(value) || value <= 0 || !isFinite(currentWage) || currentWage < 0) {
-            return alert("Confira idade, OVR, valor de mercado e salário atual do jogador.");
-        }
-        pendingOutgoingTransferDraft = {
-            playerName: playerName, clubName: clubName, age: age, ovr: ovr, value: value,
-            currentWage: currentWage, pos: document.getElementById("buy-pos").value,
-            type: document.getElementById("buy-type").value
-        };
-        var exchangeSelect = document.getElementById("buy-exchange-player");
-        exchangeSelect.innerHTML = '<option value="">Não oferecer jogador</option>' + (pendingOutgoingTransferDraft.type === "purchase" ? game.squad.map(function(player) {
-            return '<option value="' + player.id + '">' + escapeHtml(player.name) + " • " + escapeHtml(player.pos) + " • € " + parseNum(player.value, 0) + " M</option>";
-        }).join("") : "");
-        exchangeSelect.value = "";
-        document.getElementById("exchange-player-field").classList.toggle("hidden", pendingOutgoingTransferDraft.type === "loan");
-        document.getElementById("exchange-player-note").classList.toggle("hidden", pendingOutgoingTransferDraft.type !== "loan");
-        document.getElementById("buy-offer").value = Math.max(0, Math.round(value * 0.85 * 10) / 10);
-        document.getElementById("transfer-offer-player-summary").textContent = playerName + " • " + pendingOutgoingTransferDraft.pos + " • " + age + " anos • OVR " + ovr + " • Mercado € " + value + " M";
-        updateOutgoingOfferTotal();
-        document.getElementById("transfer-offer-modal").classList.remove("hidden");
+        return alert("Selecione um jogador no Mercado para iniciar uma proposta.");
     };
 
     window.closeTransferOfferModal = function() {
@@ -4596,8 +5495,30 @@
         var p = deal.player;
         var alreadyOwned = game.squad.some(function(item) { return item.name.toLowerCase() === p.name.toLowerCase(); });
         if (alreadyOwned) return;
-        var contractYears = transferType === "Empréstimo" ? parseInt(deal.years, 10) || 1 : parseInt(deal.years, 10) || 3;
-        var player = { id: game.nextId++, name: p.name, kitNumber: 99, pos: p.pos || "ATA", age: p.age || 22, ovr: p.ovr || 75, staminaAttr: 78, fitness: 100, value: p.value || 10, releaseClause: Math.round((p.value || 10) * 2.5 * 2) / 2, contractYears: contractYears, contractEndYear: transferType === "Empréstimo" ? game.seasonYear + contractYears - 1 : game.seasonYear + contractYears - 1, wage: deal.wage || p.wage || 120, contractBonus: deal.contractBonus || 0, contractBonusType: deal.contractBonusType || getPlayerBonusType(p.pos).key, squadRole: deal.contractRole || "Titular", agentProfile: p.agentProfile || "Profissional", happiness: 75, hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {}, loan: transferType === "Empréstimo" ? { originClub: deal.clubName, purchaseOption: deal.purchaseOption, endYear: game.seasonYear + contractYears - 1 } : null };
+        var requestedLoanMonths = parseInt(deal.loanMonths, 10);
+        var loanDurationMonths = [6, 12, 24].indexOf(requestedLoanMonths) >= 0
+            ? requestedLoanMonths
+            : (parseInt(deal.years, 10) || 1) * 12;
+        var loanEndDate = transferType === "Empréstimo" ? addMonthsPreservingDay(game.date, loanDurationMonths) : null;
+        var contractYears = transferType === "Empréstimo"
+            ? Math.max(1, Math.ceil(loanDurationMonths / 12))
+            : parseInt(deal.years, 10) || 3;
+        var player = {
+            id: game.nextId++, name: p.name, kitNumber: 99, pos: p.pos || "ATA", age: p.age || 22,
+            ovr: p.ovr || 75, staminaAttr: 78, fitness: 100, value: p.value || 10,
+            releaseClause: Math.round((p.value || 10) * 2.5 * 2) / 2, contractYears: contractYears,
+            contractEndYear: loanEndDate ? loanEndDate.getFullYear() : game.seasonYear + contractYears - 1,
+            wage: deal.wage != null ? Math.max(0, parseNum(deal.wage, p.wage || 120)) : (p.wage || 120),
+            contractBonus: deal.contractBonus || 0,
+            contractBonusType: deal.contractBonusType || getPlayerBonusType(p.pos).key,
+            squadRole: deal.contractRole || "Titular", agentProfile: p.agentProfile || "Profissional",
+            happiness: 75, hiddenGoals: 0, hiddenAssists: 0, hiddenMatches: 0, injury: null, compStats: {},
+            loan: loanEndDate ? {
+                originClub: deal.clubName, purchaseOption: deal.purchaseOption === true,
+                endYear: loanEndDate.getFullYear(), durationMonths: loanDurationMonths,
+                returnDateISO: loanEndDate.toISOString(), marketPlayerId: deal.marketPlayerId || null
+            } : null
+        };
         var exchangePlayer = deal.exchangePlayerId ? game.squad.find(function(item) { return item.id === deal.exchangePlayerId; }) : null;
         if (exchangePlayer && transferType === "Compra") {
             game.squad = game.squad.filter(function(item) { return item.id !== exchangePlayer.id; });
@@ -4608,7 +5529,19 @@
             game.transferHistory.push({ id: game.nextId++, seasonYear: game.seasonYear, dateISO: parseAnyDateSafe(game.date).toISOString(), direction: "departure", player: exchangePlayer.name, club: deal.clubName, type: "Troca", value: Math.max(0, parseNum(exchangePlayer.value, 0)) });
         }
         game.squad.push(player);
-        game.purchasesThisSeason = (game.purchasesThisSeason || 0) + 1;
+        var acquiredMarketPlayer = deal.marketPlayerId ? getMarketPlayer(deal.marketPlayerId) : null;
+        if (acquiredMarketPlayer) {
+            acquiredMarketPlayer.onUserClub = true;
+            acquiredMarketPlayer.isShortlisted = false;
+            acquiredMarketPlayer.scouting = null;
+            acquiredMarketPlayer.inquiryDueDateISO = null;
+            game.eventQueue = game.eventQueue.filter(function(event) { return event.marketPlayerId !== acquiredMarketPlayer.id; });
+        }
+        if (transferType === "Empréstimo") {
+            scheduleEvent("loan_return", loanEndDate, { playerId: player.id, playerName: player.name, originClub: deal.clubName });
+        } else {
+            game.purchasesThisSeason = (game.purchasesThisSeason || 0) + 1;
+        }
         if (transferType === "Compra") game.budget = Math.max(0, Math.round((game.budget - (deal.cashOffer != null ? deal.cashOffer : deal.offer || 0)) * 100) / 100);
         game.transferHistory.push({ id: game.nextId++, seasonYear: game.seasonYear, dateISO: parseAnyDateSafe(game.date).toISOString(), direction: "arrival", player: p.name, club: deal.clubName, type: transferType, value: transferType === "Compra" ? (deal.offer || 0) : 0 });
         addFeed("🤝 <strong>" + p.name + "</strong> chegou por " + transferType.toLowerCase() + ".");
@@ -4675,8 +5608,16 @@
             }
             var cashOffer = deal.cashOffer != null ? deal.cashOffer : deal.offer;
             var exchangeSummary = deal.exchangePlayer ? ' + ' + escapeHtml(deal.exchangePlayer.name) + ' (€ ' + parseNum(deal.exchangePlayer.value, 0) + ' M)' : "";
-            return '<div class="transfer-deal-card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><strong>' + escapeHtml(deal.playerName) + '</strong><span class="window-badge window-open">' + escapeHtml(deal.status) + '</span></div><div style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">' + escapeHtml(deal.clubName) + ' • ' + (deal.type === "loan" ? "Empréstimo" : "Compra") + ' • Total: € ' + deal.offer + ' M (dinheiro: € ' + cashOffer + ' M' + exchangeSummary + ')</div>' + stageHtml + '</div>';
+            var dealSummary = deal.type === "loan" && deal.loanTermsProposed
+                ? escapeHtml(deal.clubName) + ' • Empréstimo • Salário: € ' + deal.wage + ' mil/mês • Prazo: ' + getLoanDurationLabel(deal.loanMonths) +
+                    ' • Bônus: € ' + (deal.loanBonus || 0) + ' mil por ' + (deal.contractBonusType === "goal" ? "gol" : "partida sem sofrer gol")
+                : escapeHtml(deal.clubName) + ' • ' + (deal.type === "loan" ? "Empréstimo" : "Compra") + ' • Total: € ' + deal.offer + ' M (dinheiro: € ' + cashOffer + ' M' + exchangeSummary + ')';
+            return '<div class="transfer-deal-card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><strong>' + escapeHtml(deal.playerName) + '</strong><span class="window-badge window-open">' + escapeHtml(deal.status) + '</span></div><div style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">' + dealSummary + '</div>' + stageHtml + '</div>';
         }).join("") : '<p style="color:var(--text-muted);">Nenhuma negociação em andamento.</p>';
+    }
+
+    function getLoanDurationLabel(months) {
+        return months === 6 ? "6 meses" : (months === 12 ? "1 ano" : (months === 24 ? "2 anos" : months + " meses"));
     }
 
     function getPlayerBonusType(position) {
@@ -4707,9 +5648,9 @@
         var tier = p.ovr >= 82 ? BUYER_CLUBS.tierS : (p.ovr >= 75 ? BUYER_CLUBS.tierA : (p.ovr >= 69 ? BUYER_CLUBS.tierB : BUYER_CLUBS.tierC));
         var b = tier[Math.floor(Math.random() * tier.length)]; if (b.name.toLowerCase() === game.clubName.toLowerCase()) return;
         var r = Math.random(), role = r > 0.72 ? "star" : (r < 0.35 ? "rotation" : "starter"), label = role === "star" ? "Estrela / Prioridade Máxima" : (role === "rotation" ? "Rotação / Banco" : "Titular Regular");
-        var worth = p.value * (p.age <= 21 ? 1.2 : 1.0), maxB = Math.round((worth * b.wealth * (role === "star" ? 1.35 : (role === "rotation" ? 0.76 : 1.05))) * 2) / 2, clause = p.releaseClause || (p.value * 2.5);
-        var isClause = (role !== "rotation" && maxB >= clause && clause <= worth * 1.65), fixed = isClause ? clause : Math.max(0.5, Math.round((worth * 0.85 * (role === "rotation" ? 0.85 : 1.0)) * 2) / 2);
-        if (!isClause && fixed >= clause) { if (role === "rotation") { fixed = Math.max(0.5, clause - 2.0); maxB = fixed + 1.0; } else { isClause = true; fixed = clause; } }
+        var worth = p.value * (p.age <= 21 ? 1.2 : 1.0), maxB = Math.round((worth * b.wealth * (role === "star" ? 1.35 : (role === "rotation" ? 0.76 : 1.05))) * 2) / 2, clause = parseNum(p.releaseClause, 0);
+        var isClause = (clause > 0 && role !== "rotation" && maxB >= clause && clause <= worth * 1.65), fixed = isClause ? clause : Math.max(0.5, Math.round((worth * 0.85 * (role === "rotation" ? 0.85 : 1.0)) * 2) / 2);
+        if (!isClause && clause > 0 && fixed >= clause) { if (role === "rotation") { fixed = Math.max(0.5, clause - 2.0); maxB = fixed + 1.0; } else { isClause = true; fixed = clause; } }
         game.offers.push({ id: game.nextId++, player: p, buyer: b, desireRole: role, desireLabel: label, isClauseTriggered: isClause, fixed: fixed, installments: 1, bonus: isClause ? 0 : Math.round(fixed * 0.15 * 2) / 2, sellOn: 0, maxBudgetForDeal: Math.max(maxB, fixed + 2.0), patience: b.strictness === 'hard' ? 80 : 100 });
         addEmail("Departamento de Transferências", "transferencias@" + normalizeClubKey(game.clubName).replace(/_/g, "") + ".com", "Proposta recebida por " + p.name, b.name + " apresentou uma proposta de € " + fixed + "M por " + p.name + ". Consulte a seção Transferências.");
         saveGameToIndexedDB();
@@ -4885,14 +5826,14 @@
     function sendCounterDemand() {
         if (!isTransferWindowOpen()) return alert("As negociações ficam indisponíveis fora da janela de transferências.");
         var neg = game.activeNegotiation; if (!neg || neg.isOver) return; var off = neg.offer, dFixed = parseNum(document.getElementById('demand-fixed').value, off.fixed);
-        if (dFixed > off.player.releaseClause) { addSaleChat('buyer', 'A multa é € ' + off.player.releaseClause + 'M!'); return; }
+        if (off.player.releaseClause > 0 && dFixed > off.player.releaseClause) { addSaleChat('buyer', 'A multa é € ' + off.player.releaseClause + 'M!'); return; }
         scheduleSaleAction("counter", dFixed);
     }
 
     function executeCounterDemand(dFixed) {
         if (!isTransferWindowOpen()) return;
         var neg = game.activeNegotiation; if (!neg || neg.isOver) return; var off = neg.offer;
-        if (dFixed > off.player.releaseClause) { addSaleChat('buyer', 'A multa é € ' + off.player.releaseClause + 'M!'); return; }
+        if (off.player.releaseClause > 0 && dFixed > off.player.releaseClause) { addSaleChat('buyer', 'A multa é € ' + off.player.releaseClause + 'M!'); return; }
         addSaleChat('seller', 'Pedimos € ' + dFixed + 'M fixos.'); var ratio = dFixed / off.maxBudgetForDeal;
         if (ratio > 1.32) { neg.patience = Math.max(0, neg.patience - 50); updateSaleModalUI(); if (neg.patience <= 0) finishSaleNegotiation(false, 'buyer', 'Fora do orçamento.'); else addSaleChat('buyer', 'Caro demais.'); return; }
         if (ratio <= 1.0) { off.fixed = dFixed; updateSaleModalUI(); addSaleChat('buyer', 'Fechado entre clubes por € ' + dFixed + 'M!'); return; }
@@ -4984,6 +5925,12 @@
     document.getElementById('btn-cal-sync-today').addEventListener('click', function() { var nD = parseAnyDateSafe(game.date); game.viewMonth = nD.getMonth(); game.viewYear = nD.getFullYear(); renderPhysicalCalendar(); });
 
     document.getElementById('btn-create-category').addEventListener('click', createClubCategory);
+    document.getElementById('btn-create-nationality').addEventListener('click', createNationality);
+    document.getElementById('btn-cancel-edit-nationality').addEventListener('click', cancelEditNationality);
+    document.getElementById('btn-create-market-player').addEventListener('click', createCustomMarketPlayer);
+    document.getElementById('btn-cancel-edit-market-player').addEventListener('click', resetCustomMarketPlayerForm);
+    document.getElementById('btn-import-custom-players').addEventListener('click', function() { document.getElementById('custom-players-json-file').click(); });
+    document.getElementById('custom-players-json-file').addEventListener('change', handleCustomPlayersImport);
     document.getElementById('btn-add-club-player').addEventListener('click', addDraftClubPlayer);
     document.getElementById('btn-create-custom-club').addEventListener('click', handleCreateCustomClubClick);
     document.getElementById('btn-cancel-edit-club').addEventListener('click', cancelEditCustomClub);
@@ -5011,6 +5958,7 @@
     document.getElementById('btn-submit-renewal').addEventListener('click', submitContractRenewal);
     document.getElementById('btn-save-structure').addEventListener('click', saveStructureSettings);
     document.getElementById('btn-add-staff').addEventListener('click', addStaffMember);
+    document.getElementById('btn-hire-scout').addEventListener('click', hireScout);
     document.getElementById('btn-add-sponsor').addEventListener('click', addSponsor);
     document.getElementById('btn-add-base-player').addEventListener('click', addBasePlayer);
     document.getElementById('btn-add-trophy').addEventListener('click', addTrophy);
